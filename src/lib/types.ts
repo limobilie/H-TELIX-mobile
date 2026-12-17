@@ -1,0 +1,215 @@
+/**
+ * Types des données renvoyées par le web — copiés de web/types/feed.ts et
+ * web/lib/hooks/queries (useHotelCatalog, useHotelDetail). À garder
+ * synchronisés si le web change ces formes.
+ */
+
+export interface HotelRoomSummary {
+  id: string;
+  type: string;
+  tarifNuit: number;
+  capacite?: number;
+  photoUrl: string | null;
+}
+
+export interface HotelFeedItem {
+  id: string;
+  videoId?: string | null;
+  hotelId: string;
+  nom: string;
+  ville: string;
+  pays: string;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  description: string | null;
+  title?: string | null;
+  category?: string | null;
+  thumbnailUrl?: string | null;
+  etoiles?: number | null;
+  features?: string[];
+  chambres?: HotelRoomSummary[];
+  videoUrl: string;
+  minTarif: number | null;
+  videoIndex: number;
+  isBoosted?: boolean;
+  isPrestige?: boolean;
+  isOfficial?: boolean;
+  viewsCount?: number;
+  authorType: "client" | "hotel" | "superadmin" | "partenaire";
+  authorId: string | null;
+  authorLink: string;
+  authorHandle: string;
+  authorName?: string;
+  authorUsername?: string;
+  authorAvatarUrl: string | null;
+  authorIsCertified?: boolean;
+  authorStatut?: "createur" | "miss_we" | null;
+  authorMissTitre?: string | null;
+  partnerId: string | null;
+  partnerLien: string | null;
+  publishedAt?: string | null;
+}
+
+export interface CommentItem {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+  likes: number;
+  isMine?: boolean;
+  editedAt?: string | null;
+}
+
+export interface CatalogHotel {
+  id: string;
+  nom: string;
+  pays: string;
+  ville: string;
+  quartier: string | null;
+  type_etablissement: string | null;
+  etoiles: number | null;
+  logo_url: string | null;
+  cover_url: string | null;
+  gallery: string[] | null;
+  features: string[] | null;
+  description: string | null;
+  statut: string;
+  plan: string | null;
+  chambres: { tarif_nuit: number | null }[];
+}
+
+export interface HotelRoom {
+  id: string;
+  type: string;
+  numero: string;
+  etage: number | null;
+  capacite: number | null;
+  tarif_nuit: number | null;
+  tarif_heure: number | null;
+  tarif_mensuel: number | null;
+  surface: number | null;
+  lits: string | null;
+  features: string[] | null;
+  photo_url: string | null;
+  statut: string;
+  description: string | null;
+}
+
+export interface HotelDetail {
+  id: string;
+  nom: string;
+  pays: string;
+  ville: string;
+  quartier: string | null;
+  adresse: string | null;
+  telephone: string | null;
+  email: string | null;
+  type_etablissement: string | null;
+  etoiles: number | null;
+  logo_url: string | null;
+  cover_url: string | null;
+  gallery: string[] | null;
+  videos: string[] | null;
+  features: string[] | null;
+  description: string | null;
+  plan: string | null;
+  statut: string;
+  chambres: HotelRoom[];
+}
+
+export interface ClientProfile {
+  id: string;
+  email: string;
+  nom: string;
+  prenom: string;
+  telephone: string;
+  username: string;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  bonusPoints: number;
+  tier: string;
+  referralCode: string;
+  nbSejours: number;
+  depensesTotales: number;
+}
+
+/** Élément de /api/client/analytics → monAnnee (séjours réels du voyageur). */
+export interface SejourTimeline {
+  id: string;
+  hotelId?: string;
+  hotelNom?: string;
+  ville?: string;
+  pays?: string;
+  coverUrl?: string | null;
+  logoUrl?: string | null;
+  etoiles?: number | null;
+  dateArrivee?: string;
+  dateDepart?: string;
+  nuits?: number;
+  montantTotal?: number;
+  statut?: string;
+  chambreNumero?: string;
+  chambreType?: string;
+}
+
+export interface ClientNotification {
+  id: string;
+  type: string;
+  title: string | null;
+  message: string | null;
+  is_read: boolean;
+  created_at: string;
+  hotel_id: string | null;
+  reservation_id: string | null;
+  sender_nom: string | null;
+}
+
+/** web/lib/hooks/queries/useTravelerPublicProfile.ts (GET /api/traveler/[id]). */
+export interface TravelerVisitedHotel {
+  id: string;
+  nom: string;
+  ville: string;
+  pays: string;
+  cover_url: string | null;
+  logo_url: string | null;
+  etoiles: number;
+}
+
+export interface TravelerVideo {
+  id: string;
+  video_url: string;
+  caption: string | null;
+  duration_seconds?: number;
+  hotel_id?: string | null;
+  hotel_nom?: string | null;
+  hotel_ville?: string | null;
+  hotel_cover?: string | null;
+  likes?: number;
+  views?: number;
+  created_at: string;
+}
+
+export interface TravelerPublicProfile {
+  id: string;
+  nom: string;
+  prenom: string;
+  fullName: string;
+  username: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  modeVoyage: string;
+  tier: string;
+  nbSejours: number;
+  isCertified?: boolean;
+  memberSince: string | null;
+  ville?: string | null;
+  pays?: string | null;
+  bio?: string | null;
+  totalLikes: number;
+  missWe?: { titre: string } | null;
+  estCreateur?: boolean;
+  followersCount: number;
+  followingCount?: number;
+  visitedHotels: TravelerVisitedHotel[];
+  videos: TravelerVideo[];
+}

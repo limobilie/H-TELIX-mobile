@@ -1,0 +1,288 @@
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { router, useLocalSearchParams } from "expo-router";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { useState } from "react";
+import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { ScreenHeader } from "@/components/ui/ScreenHeader";
+import { Stars } from "@/components/ui/Stars";
+import { Loading, Message } from "@/components/ui/States";
+import { useFeedSubscription } from "@/hooks/useFeedSubscription";
+import { useHotelDetail, useHotelStats, useHotelVideos, type HotelVideo } from "@/hooks/queries";
+import { API_URL } from "@/lib/config";
+import { nombre } from "@/lib/format";
+import { colors, fonts } from "@/theme";
+
+/**
+ * Fiche publique d'un établissement — vue visiteur de
+ * web/app/hotels/[id]/page.tsx : bannière, avatar, nom + étoiles + lieu,
+ * compteurs, boutons À PROPOS / RÉSERVEZ / S'ABONNER / partage, grille
+ * des vidéos.
+ */
+export default function HotelScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { data: hotel, isLoading, isError, refetch } = useHotelDetail(id);
+  const { data: stats } = useHotelStats(hotel?.id);
+  const { data: videos = [] } = useHotelVideos(hotel);
+  const abonnement = useFeedSubscription({ hotelId: hotel?.id });
+  const [aPropos, setAPropos] = useState(false);
+  const [video, setVideo] = useState<HotelVideo | null>(null);
+
+  if (isLoading) return <Loading />;
+  if (isError || !hotel) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <ScreenHeader />
+        <Message icon="hotel" title="Établissement introuvable" actionLabel="Réessayer" onAction={() => refetch()} />
+      </View>
+    );
+  }
+
+  const banniere = hotel.cover_url ?? hotel.gallery?.[0] ?? null;
+  const lieu = [hotel.quartier, hotel.ville, hotel.pays].filter(Boolean).join(", ");
+  const tuile = (width - 4) / 3;
+
+  const partager = () =>
+    Share.share({ message: `Découvrez ${hotel.nom} sur OTELIX\n${API_URL}/hotels/${hotel.id}` }).catch(() => {});
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader
+        transparent
+        right={
+          <Pressable onPress={partager} style={styles.round} accessibilityLabel="Partager">
+            <Icon name="reply" size={20} style={{ transform: [{ scaleX: -1 }] }} />
+          </Pressable>
+        }
+      />
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+        <View style={styles.banner}>
+          {banniere ? <Image source={{ uri: banniere }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          <LinearGradient colors={["rgba(0,0,0,0.35)", "transparent", colors.background]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+        </View>
+
+        <View style={styles.head}>
+          <View style={styles.avatar}>
+            {hotel.logo_url ? (
+              <Image source={{ uri: hotel.logo_url }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+            ) : (
+              <Text style={styles.avatarText}>{hotel.nom.charAt(0).toUpperCase()}</Text>
+            )}
+            <View style={styles.verified}>
+              <Icon name="verified" size={20} color={colors.verified} />
+            </View>
+          </View>
+
+          <View style={styles.nomRow}>
+            <Text style={styles.nom}>{hotel.nom}</Text>
+            {hotel.etoiles ? <Stars count={hotel.etoiles} size={14} /> : null}
+          </View>
+          {lieu ? (
+            <View style={styles.lieu}>
+              <Icon name="location-on" size={14} color={colors.otelixRed} />
+              <Text style={styles.lieuText}>{lieu}</Text>
+            </View>
+          ) : null}
+          {hotel.type_etablissement ? <Text style={styles.type}>{hotel.type_etablissement.replace(/_/g, " ")}</Text> : null}
+
+          <View style={styles.stats}>
+            <Stat valeur={videos.length} label="Vidéos" />
+            <Stat valeur={stats?.sejours ?? 0} label="Séjours" />
+            <Stat valeur={abonnement.totalSubscribers} label="Fans" />
+          </View>
+
+          <View style={styles.actions}>
+            <Button label="À PROPOS" variant="secondary" onPress={() => setAPropos(true)} style={{ flex: 1 }} />
+            <Button
+              label="RÉSERVEZ"
+              variant="secondary"
+              onPress={() => router.push({ pathname: "/reservation", params: { hotel: hotel.id } })}
+              style={{ flex: 1 }}
+            />
+            <Button
+              label={abonnement.isSubscribed ? "ABONNÉ" : "S'ABONNER"}
+              onPress={abonnement.toggle}
+              loading={abonnement.isPending}
+              style={[{ flex: 1, minHeight: 40, borderRadius: 3 }, abonnement.isSubscribed && { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.white20 }]}
+            />
+          </View>
+        </View>
+
+        {videos.length > 0 ? (
+          <View style={styles.grid}>
+            {videos.map((v) => (
+              <Pressable key={v.id} onPress={() => setVideo(v)} style={{ width: tuile, height: tuile * 1.6, backgroundColor: colors.skeleton }}>
+                {v.thumbnail || banniere ? (
+                  <Image source={{ uri: (v.thumbnail || banniere)! }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                ) : null}
+                <LinearGradient colors={["transparent", "rgba(0,0,0,0.7)"]} style={StyleSheet.absoluteFill} />
+                <View style={styles.vues}>
+                  <Icon name="play-arrow" size={16} />
+                  <Text style={styles.vuesText}>{nombre(v.views)}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.aucune}>Aucune vidéo publiée pour le moment.</Text>
+        )}
+      </ScrollView>
+
+      <AProposModal visible={aPropos} onClose={() => setAPropos(false)} hotel={hotel} />
+      {video ? <LecteurPleinEcran uri={video.url} onClose={() => setVideo(null)} /> : null}
+    </View>
+  );
+}
+
+function Stat({ valeur, label }: { valeur: number; label: string }) {
+  return (
+    <View style={{ alignItems: "center", flex: 1 }}>
+      <Text style={styles.statValue}>{nombre(valeur)}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function LecteurPleinEcran({ uri, onClose }: { uri: string; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = true;
+    p.play();
+  });
+  return (
+    <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={["portrait"]}>
+      <View style={{ flex: 1, backgroundColor: colors.black }}>
+        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls />
+        <Pressable onPress={onClose} style={[styles.round, { position: "absolute", top: insets.top + 8, left: 12 }]} accessibilityLabel="Fermer">
+          <Icon name="close" size={22} />
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}
+
+function AProposModal({
+  visible,
+  onClose,
+  hotel,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  hotel: NonNullable<ReturnType<typeof useHotelDetail>["data"]>;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.handle} />
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+          <Text style={styles.sheetTitle}>{hotel.nom}</Text>
+          {hotel.description ? <Text style={styles.body}>{hotel.description}</Text> : null}
+
+          {hotel.features?.length ? (
+            <View style={{ gap: 8 }}>
+              <Text style={styles.sheetSub}>Équipements</Text>
+              <View style={styles.features}>
+                {hotel.features.map((f) => (
+                  <Text key={f} style={styles.feature}>
+                    {f.replace(/_/g, " ")}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={{ gap: 10 }}>
+            <Text style={styles.sheetSub}>Contact</Text>
+            {hotel.adresse ? <Ligne icon="location-on" text={[hotel.adresse, hotel.quartier, hotel.ville].filter(Boolean).join(", ")} /> : null}
+            {hotel.telephone ? <Ligne icon="phone" text={hotel.telephone} onPress={() => Linking.openURL(`tel:${hotel.telephone}`)} /> : null}
+            {hotel.email ? <Ligne icon="mail" text={hotel.email} onPress={() => Linking.openURL(`mailto:${hotel.email}`)} /> : null}
+          </View>
+
+          <Button
+            label="Réserver"
+            icon="arrow-forward"
+            onPress={() => {
+              onClose();
+              router.push({ pathname: "/reservation", params: { hotel: hotel.id } });
+            }}
+          />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+function Ligne({ icon, text, onPress }: { icon: "location-on" | "phone" | "mail"; text: string; onPress?: () => void }) {
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+      <Icon name={icon} size={18} color={colors.otelixRed} />
+      <Text style={[styles.body, onPress && { textDecorationLine: "underline" }]}>{text}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  round: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    borderWidth: 1,
+    borderColor: colors.white15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  banner: { height: 230, backgroundColor: colors.card },
+  head: { alignItems: "center", paddingHorizontal: 16, marginTop: -56, gap: 6 },
+  avatar: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: colors.white,
+    borderWidth: 3,
+    borderColor: colors.background,
+    padding: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { color: colors.black, fontFamily: fonts.syneBold, fontSize: 36 },
+  verified: { position: "absolute", bottom: -6, alignSelf: "center", backgroundColor: colors.background, borderRadius: 12, padding: 1 },
+  nomRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "center", marginTop: 8 },
+  nom: { color: colors.white, fontFamily: fonts.syneExtraBold, fontSize: 24, textAlign: "center" },
+  lieu: { flexDirection: "row", alignItems: "center", gap: 4 },
+  lieuText: { color: colors.white60, fontFamily: fonts.inter, fontSize: 13 },
+  type: { color: colors.white50, fontFamily: fonts.interMedium, fontSize: 12, textTransform: "capitalize" },
+  stats: { flexDirection: "row", alignSelf: "stretch", marginTop: 12 },
+  statValue: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 19 },
+  statLabel: { color: colors.white50, fontFamily: fonts.inter, fontSize: 12 },
+  actions: { flexDirection: "row", gap: 8, alignSelf: "stretch", marginTop: 14 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 2, marginTop: 20 },
+  vues: { position: "absolute", left: 6, bottom: 6, flexDirection: "row", alignItems: "center", gap: 2 },
+  vuesText: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
+  aucune: { color: colors.white50, fontFamily: fonts.inter, textAlign: "center", marginTop: 32 },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.6)" },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "85%", backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.white20, marginTop: 8 },
+  sheetTitle: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 22 },
+  sheetSub: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 15 },
+  body: { color: colors.white85, fontFamily: fonts.inter, fontSize: 14, lineHeight: 21 },
+  features: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  feature: {
+    color: colors.white85,
+    fontFamily: fonts.interMedium,
+    fontSize: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.white15,
+    textTransform: "capitalize",
+  },
+});

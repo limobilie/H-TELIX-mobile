@@ -1,0 +1,263 @@
+import { useQueryClient } from "@tanstack/react-query";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button } from "@/components/ui/Button";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { ScreenHeader } from "@/components/ui/ScreenHeader";
+import { Message } from "@/components/ui/States";
+import { useClientStays } from "@/hooks/queries";
+import { api, ApiError } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/providers/AuthProvider";
+import { colors, fonts } from "@/theme";
+
+/** Catégories de web/components/studio/StudioPublishDrawer.tsx (+ hashtag dans la légende). */
+const CATEGORIES: { id: string; label: string; icon: IconName; tag: string }[] = [
+  { id: "bar", label: "Bar", icon: "local-bar", tag: "#Bar" },
+  { id: "restaurant", label: "Restaurant", icon: "restaurant", tag: "#Restaurant" },
+  { id: "piscine", label: "Piscine", icon: "pool", tag: "#Piscine" },
+  { id: "rooftop", label: "Rooftop", icon: "deck", tag: "#Rooftop" },
+  { id: "chambre", label: "Chambre", icon: "bed", tag: "#Chambre" },
+  { id: "spa", label: "Spa & Soins", icon: "spa", tag: "#Spa" },
+  { id: "plage", label: "Plage / Vue", icon: "beach-access", tag: "#Plage" },
+  { id: "soiree", label: "Soirée", icon: "nightlife", tag: "#Soirée" },
+];
+const DUREE_MAX = 20;
+const TAILLE_MAX = 50 * 1024 * 1024;
+
+type Video = { uri: string; duree: number; taille?: number; nom: string; type: string };
+
+/**
+ * Publier une vidéo — port de web/components/studio/useStudioPublication.ts
+ * (voyageur) : vidéo de 20 s maximum, titre, légende, catégorie, hôtel du
+ * séjour (facultatif). Envoi direct vers le stockage via une URL signée
+ * (/api/feed/upload-url), puis /api/feed/publish.
+ */
+export default function PublierScreen() {
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
+  const sejours = useClientStays();
+  const [video, setVideo] = useState<Video | null>(null);
+  const [titre, setTitre] = useState("");
+  const [legende, setLegende] = useState("");
+  const [categorie, setCategorie] = useState("");
+  const [hotelId, setHotelId] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  if (!session) {
+    return (
+      <View style={styles.page}>
+        <ScreenHeader title="Publier" />
+        <Message icon="videocam" title="Publier une vidéo" text="Connectez-vous pour partager vos moments de séjour." actionLabel="Se connecter" onAction={() => router.push("/connexion")} />
+      </View>
+    );
+  }
+
+  const hotels = Array.from(
+    new Map((sejours.data?.sejours ?? []).filter((s) => s.hotelId).map((s) => [s.hotelId!, s.hotelNom])).entries(),
+  );
+
+  const choisir = async (source: "galerie" | "camera") => {
+    setErreur(null);
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ["videos"],
+      videoMaxDuration: DUREE_MAX,
+      allowsEditing: true,
+      quality: 1,
+    };
+    let r: ImagePicker.ImagePickerResult;
+    if (source === "camera") {
+      const p = await ImagePicker.requestCameraPermissionsAsync();
+      if (!p.granted) return Alert.alert("Autorisation requise", "Autorisez la caméra pour filmer une vidéo.");
+      r = await ImagePicker.launchCameraAsync(options);
+    } else {
+      const p = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!p.granted) return Alert.alert("Autorisation requise", "Autorisez l’accès à vos vidéos pour en publier une.");
+      r = await ImagePicker.launchImageLibraryAsync(options);
+    }
+    const a = r.canceled ? null : r.assets[0];
+    if (!a) return;
+    if (a.fileSize && a.fileSize > TAILLE_MAX) {
+      setErreur("Vidéo trop lourde pour être envoyée (maximum 50 Mo). Choisissez une vidéo plus courte ou filmée en qualité standard (1080p).");
+      return;
+    }
+    setVideo({
+      uri: a.uri,
+      duree: (a.duration ?? 0) / 1000,
+      taille: a.fileSize,
+      nom: a.fileName || "video.mp4",
+      type: a.mimeType || "video/mp4",
+    });
+  };
+
+  const basculerCategorie = (c: (typeof CATEGORIES)[number]) => {
+    if (categorie === c.id) {
+      setCategorie("");
+      setLegende((l) => l.split(c.tag).join("").replace(/\s{2,}/g, " ").trim());
+      return;
+    }
+    setCategorie(c.id);
+    if (!legende.includes(c.tag)) {
+      const suite = legende.trim() ? `${legende.trim()} ${c.tag}` : c.tag;
+      if (suite.length <= 240) setLegende(suite);
+    }
+  };
+
+  const publier = async () => {
+    if (!video) return setErreur("Veuillez d’abord enregistrer ou choisir une vidéo depuis votre galerie.");
+    setErreur(null);
+    try {
+      setEnvoi("Préparation…");
+      const signe = await api<{ path: string; token: string; publicUrl: string }>("/api/feed/upload-url", {
+        method: "POST",
+        body: { folder: "feed", fileName: video.nom, size: video.taille ?? 0 },
+      });
+      setEnvoi("Envoi de la vidéo…");
+      const contenu = await (await fetch(video.uri)).arrayBuffer();
+      const { error } = await supabase.storage
+        .from("hotel-images")
+        .uploadToSignedUrl(signe.path, signe.token, contenu, { contentType: video.type });
+      if (error) {
+        const brut = (error.message || "").toLowerCase();
+        throw new Error(
+          brut.includes("too large") || brut.includes("maximum allowed size")
+            ? "Vidéo trop lourde pour être envoyée. Choisissez une vidéo plus courte."
+            : brut.includes("network") || brut.includes("fetch")
+              ? "La connexion a été interrompue pendant l’envoi. Vérifiez votre réseau puis réessayez."
+              : `Échec du téléversement : ${error.message}`,
+        );
+      }
+      setEnvoi("Publication…");
+      // Au-delà de 20 s : seules les 20 premières secondes sont lues (comme le web).
+      const url = video.duree > DUREE_MAX ? `${signe.publicUrl}#t=0.0,20.0` : signe.publicUrl;
+      await api("/api/feed/publish", {
+        method: "POST",
+        body: {
+          hotelId: hotelId ?? "",
+          videoUrl: url,
+          caption: legende.trim(),
+          title: titre.trim() || undefined,
+          durationSeconds: Math.min(DUREE_MAX, video.duree || DUREE_MAX),
+          category: categorie,
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["traveler"] });
+      Alert.alert("Vidéo publiée", "Votre vidéo est en ligne sur le flux OTELIX.");
+      router.back();
+    } catch (e) {
+      setErreur(e instanceof ApiError || e instanceof Error ? e.message : "Une erreur est survenue lors de la publication.");
+    } finally {
+      setEnvoi(null);
+    }
+  };
+
+  return (
+    <View style={styles.page}>
+      <ScreenHeader title="Publier une vidéo" />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
+          {video ? (
+            <View>
+              <Apercu uri={video.uri} />
+              <Pressable onPress={() => setVideo(null)} style={styles.retirer} accessibilityLabel="Changer de vidéo">
+                <Icon name="close" size={20} />
+              </Pressable>
+              {video.duree > DUREE_MAX ? <Text style={styles.note}>Seules les 20 premières secondes seront diffusées.</Text> : null}
+            </View>
+          ) : (
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <Source icon="videocam" label="Filmer" onPress={() => choisir("camera")} />
+              <Source icon="video-library" label="Galerie" onPress={() => choisir("galerie")} />
+            </View>
+          )}
+          <Text style={styles.note}>20 secondes maximum · 50 Mo maximum</Text>
+
+          <TextInput value={titre} onChangeText={setTitre} maxLength={80} placeholder="Titre (facultatif)" placeholderTextColor={colors.white50} style={styles.input} />
+          <TextInput
+            value={legende}
+            onChangeText={setLegende}
+            maxLength={240}
+            multiline
+            placeholder="Décrivez votre moment…"
+            placeholderTextColor={colors.white50}
+            style={[styles.input, { minHeight: 90, textAlignVertical: "top", paddingTop: 12 }]}
+          />
+
+          <Text style={styles.label}>CATÉGORIE</Text>
+          <View style={styles.wrap}>
+            {CATEGORIES.map((c) => {
+              const actif = categorie === c.id;
+              return (
+                <Pressable key={c.id} onPress={() => basculerCategorie(c)} style={[styles.chip, actif && styles.chipActif]}>
+                  <Icon name={c.icon} size={16} color={actif ? colors.white : colors.white70} />
+                  <Text style={[styles.chipTxt, actif && { color: colors.white }]}>{c.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {hotels.length > 0 ? (
+            <>
+              <Text style={styles.label}>ÉTABLISSEMENT (FACULTATIF)</Text>
+              <View style={styles.wrap}>
+                {hotels.map(([id, nom]) => {
+                  const actif = hotelId === id;
+                  return (
+                    <Pressable key={id} onPress={() => setHotelId(actif ? null : id)} style={[styles.chip, actif && styles.chipActif]}>
+                      <Icon name="hotel" size={16} color={actif ? colors.white : colors.white70} />
+                      <Text style={[styles.chipTxt, actif && { color: colors.white }]}>{nom}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+
+          {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
+          <Button label={envoi ?? "Publier"} icon="send" onPress={publier} loading={Boolean(envoi)} disabled={!video} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+function Apercu({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play();
+  });
+  return <VideoView player={player} style={styles.apercu} contentFit="cover" nativeControls={false} />;
+}
+
+function Source({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.source} accessibilityRole="button">
+      <Icon name={icon} size={34} color={colors.mediaRed} />
+      <Text style={styles.sourceTxt}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
+  source: { flex: 1, height: 150, borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.white20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", gap: 8 },
+  sourceTxt: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 15 },
+  apercu: { width: "100%", aspectRatio: 9 / 16, maxHeight: 420, borderRadius: 18, backgroundColor: colors.black },
+  retirer: { position: "absolute", top: 10, right: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" },
+  note: { color: colors.white50, fontFamily: fonts.inter, fontSize: 12, marginTop: 6 },
+  input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white10, color: colors.white, fontFamily: fonts.inter, fontSize: 15 },
+  label: { color: colors.white70, fontFamily: fonts.interSemiBold, fontSize: 11, letterSpacing: 1 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.white15 },
+  chipActif: { backgroundColor: colors.mediaRed, borderColor: colors.mediaRed },
+  chipTxt: { color: colors.white70, fontFamily: fonts.interMedium, fontSize: 13 },
+  erreur: { color: "#fca5a5", fontFamily: fonts.interMedium, fontSize: 13, textAlign: "center" },
+});

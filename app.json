@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "OTELIX",
+    "slug": "otelix",
+    "scheme": "otelix",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "fr.otelix.app"
+    },
+    "android": {
+      "package": "fr.otelix.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-video",
+      "expo-image",
+      "expo-web-browser",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/images/otelix-logo.png",
+          "imageWidth": 180
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OTELIX accède à vos vidéos pour que vous puissiez les publier sur le flux.",
+          "cameraPermission": "OTELIX utilise la caméra pour filmer vos vidéos de séjour.",
+          "microphonePermission": "OTELIX utilise le micro pour enregistrer le son de vos vidéos."
+        }
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
