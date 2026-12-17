@@ -1,13 +1,11 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
-import { API_URL } from "@/lib/config";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 
@@ -54,7 +52,7 @@ export default function ConnexionScreen() {
           <Field label="Mot de passe" value={password} onChangeText={setPassword} secure autoComplete="password" textContentType="password" onSubmitEditing={valider} returnKeyType="go" />
         </View>
 
-        <Pressable onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/mot-de-passe-oublie`)} style={{ alignSelf: "flex-end" }}>
+        <Pressable onPress={() => router.push({ pathname: "/mot-de-passe-oublie", params: email.trim() ? { email: email.trim() } : {} })} style={{ alignSelf: "flex-end" }}>
           <Text style={styles.link}>Mot de passe oublié ?</Text>
         </Pressable>
 

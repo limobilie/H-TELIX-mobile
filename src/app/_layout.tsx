@@ -55,6 +55,7 @@ function Navigation({ ready }: { ready: boolean }) {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="connexion" options={{ presentation: "modal" }} />
       <Stack.Screen name="inscription" options={{ presentation: "modal" }} />
+      <Stack.Screen name="mot-de-passe-oublie" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

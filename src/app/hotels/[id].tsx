@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
@@ -5,6 +6,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AvisSheet } from "@/components/hotels/AvisSheet";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -12,8 +14,10 @@ import { Stars } from "@/components/ui/Stars";
 import { Loading, Message } from "@/components/ui/States";
 import { useFeedSubscription } from "@/hooks/useFeedSubscription";
 import { useHotelDetail, useHotelStats, useHotelVideos, type HotelVideo } from "@/hooks/queries";
+import { api, qs } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { nombre } from "@/lib/format";
+import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 
 /**
@@ -32,6 +36,15 @@ export default function HotelScreen() {
   const abonnement = useFeedSubscription({ hotelId: hotel?.id });
   const [aPropos, setAPropos] = useState(false);
   const [video, setVideo] = useState<HotelVideo | null>(null);
+  const [avisOuvert, setAvisOuvert] = useState(false);
+  const { userId } = useAuth();
+  // Séjour terminé et pas encore évalué dans cet hôtel (vérifié par le serveur).
+  const avisEligible = useQuery({
+    queryKey: ["avis-eligible", hotel?.id, userId],
+    enabled: Boolean(hotel?.id && userId),
+    queryFn: async () =>
+      (await api<{ reservationId: string | null }>(`/api/client/reviews${qs({ eligible_for_hotel: hotel!.id })}`)).reservationId,
+  });
 
   if (isLoading) return <Loading />;
   if (isError || !hotel) {
@@ -111,6 +124,9 @@ export default function HotelScreen() {
               style={[{ flex: 1, minHeight: 40, borderRadius: 3 }, abonnement.isSubscribed && { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.white20 }]}
             />
           </View>
+          {avisEligible.data ? (
+            <Button label="Donner mon avis sur mon séjour" icon="rate-review" variant="secondary" onPress={() => setAvisOuvert(true)} style={{ alignSelf: "stretch", marginTop: 10 }} />
+          ) : null}
         </View>
 
         {videos.length > 0 ? (
@@ -134,6 +150,9 @@ export default function HotelScreen() {
       </ScrollView>
 
       <AProposModal visible={aPropos} onClose={() => setAPropos(false)} hotel={hotel} />
+      {avisEligible.data ? (
+        <AvisSheet visible={avisOuvert} onClose={() => setAvisOuvert(false)} hotelId={hotel.id} hotelNom={hotel.nom} reservationId={avisEligible.data} />
+      ) : null}
       {video ? <LecteurPleinEcran uri={video.url} onClose={() => setVideo(null)} /> : null}
     </View>
   );

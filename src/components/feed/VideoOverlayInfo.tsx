@@ -43,13 +43,14 @@ export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom
 
   const ouvrirAuteur = () => {
     if (isHotel && item.hotelId) router.push(`/hotels/${item.hotelId}`);
+    else if (isPartner && item.partnerId) router.push(`/partenaires/${item.partnerId}`);
   };
   const ouvrirHotel = isClient && item.hotelId && lieu ? () => router.push(`/hotels/${item.hotelId}`) : undefined;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
       <View style={styles.row}>
-        <Pressable onPress={ouvrirAuteur} disabled={!isHotel} style={{ flexShrink: 1 }}>
+        <Pressable onPress={ouvrirAuteur} disabled={!(isHotel && item.hotelId) && !(isPartner && item.partnerId)} style={{ flexShrink: 1 }}>
           <Text numberOfLines={1} style={styles.name}>
             {displayName}
           </Text>

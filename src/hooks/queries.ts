@@ -3,12 +3,18 @@ import { api, ApiError, qs } from "@/lib/api";
 import { capitaliser } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import type {
+  Abonnement,
+  BonusSolde,
   CatalogHotel,
   ClientNotification,
   ClientProfile,
   HotelDetail,
   HotelFeedItem,
+  MonAvis,
+  MonCommentaire,
+  PointRouge,
   SejourTimeline,
+  StatsVoyage,
   TravelerPublicProfile,
 } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
@@ -194,5 +200,63 @@ export function useTravelerProfile(idOrUsername: string | undefined, viewerId: s
         throw e;
       }
     },
+  });
+}
+
+/** Solde de points et historique (GET /api/client/bonus). */
+export function useBonus() {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["client", "bonus", userId],
+    enabled: Boolean(userId),
+    queryFn: () => api<BonusSolde>("/api/client/bonus"),
+  });
+}
+
+/** Grattages disponibles du point rouge (GET /api/client/bonus/dot). */
+export function usePointRouge() {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["client", "point-rouge", userId],
+    enabled: Boolean(userId),
+    queryFn: () => api<PointRouge>("/api/client/bonus/dot"),
+  });
+}
+
+/** Statistiques de voyage sur une période (GET /api/client/analytics). */
+export function useStatsVoyage(period: "week" | "month" | "year") {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["client", "analytics", userId, period],
+    enabled: Boolean(userId),
+    queryFn: () => api<StatsVoyage>(`/api/client/analytics${qs({ period })}`),
+  });
+}
+
+export function useMesCommentaires(enabled = true) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["client", "comments", userId],
+    enabled: Boolean(userId) && enabled,
+    queryFn: async () => (await api<{ comments: MonCommentaire[] }>("/api/client/comments")).comments ?? [],
+  });
+}
+
+export function useMesAvis(enabled = true) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["client", "reviews", userId],
+    enabled: Boolean(userId) && enabled,
+    queryFn: async () => (await api<{ reviews: MonAvis[] }>("/api/client/reviews?mes_avis=true")).reviews ?? [],
+  });
+}
+
+/** Établissements suivis (table feed_subscriptions, GET /api/feed/favorites?list=true). */
+export function useMesAbonnements(enabled = true) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["client", "abonnements", userId],
+    enabled: Boolean(userId) && enabled,
+    queryFn: async () => (await api<{ favorites: Abonnement[] }>("/api/feed/favorites?list=true")).favorites ?? [],
   });
 }

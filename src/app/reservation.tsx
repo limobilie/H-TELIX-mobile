@@ -27,6 +27,7 @@ import { ajouterHeures, ajouterJours, ajouterMois, dateCourte, fcfa, isoJour, nb
 import { ouvrirPaiement, type IssuePaiement } from "@/lib/paiement";
 import { prixClientReservation } from "@/lib/pricing";
 import type { HotelRoom } from "@/lib/types";
+import { FCFA_PAR_POINT, MIN_POINTS } from "@/lib/points";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 
@@ -42,9 +43,6 @@ const MOYENS = [
 
 const HEURES = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** OTELIX Bonus (web/lib/finance/points.ts) : 1 point = 0,5 FCFA, utilisable dès 50 points. */
-const MIN_POINTS = 50;
-const FCFA_PAR_POINT = 0.5;
 
 type Mode = "nuitee" | "heure" | "mensuel";
 type Resultat = IssuePaiement;

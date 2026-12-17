@@ -54,6 +54,7 @@ export function VideoActions({
           onPress={() => {
             if (isTraveler && item.authorId) router.push(`/voyageurs/${item.authorId}`);
             else if (item.authorType === "hotel" && item.hotelId) router.push(`/hotels/${item.hotelId}`);
+            else if (item.partnerId) router.push(`/partenaires/${item.partnerId}`);
           }}
           style={[styles.avatar, isTraveler ? styles.avatarClient : styles.avatarPro]}
         >

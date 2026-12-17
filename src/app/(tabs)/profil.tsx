@@ -132,6 +132,19 @@ export default function ProfilScreen() {
       </View>
 
       <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Mon compte</Text>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button label="Cadeaux" icon="redeem" variant="secondary" onPress={() => router.push("/cadeaux")} style={{ flex: 1 }} />
+          <Button label="Statistiques" icon="insights" variant="secondary" onPress={() => router.push("/depenses")} style={{ flex: 1 }} />
+        </View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button label="Majordome IA" icon="support-agent" variant="secondary" onPress={() => router.push("/majordome")} style={{ flex: 1 }} />
+          <Button label="Espace créateur" icon="video-library" variant="secondary" onPress={() => router.push("/createur")} style={{ flex: 1 }} />
+        </View>
+        <Button label="Paramètres et compte" icon="settings" variant="secondary" onPress={() => router.push("/compte")} />
+      </View>
+
+      <View style={styles.section}>
         <Button label="Voir mon profil public" variant="secondary" icon="public" onPress={() => session.user.id && router.push(`/voyageurs/${session.user.id}`)} />
       </View>
 

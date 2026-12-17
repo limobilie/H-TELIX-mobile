@@ -14,7 +14,7 @@ export function Field({ label, secure = false, ...props }: TextInputProps & { la
           {...props}
           secureTextEntry={secure && !visible}
           placeholderTextColor={colors.white50}
-          style={styles.input}
+          style={[styles.input, props.style]}
         />
         {secure ? (
           <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8} accessibilityLabel={visible ? "Masquer" : "Afficher"}>

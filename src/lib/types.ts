@@ -126,6 +126,7 @@ export interface ClientProfile {
   username: string;
   avatarUrl: string | null;
   coverUrl: string | null;
+  modeVoyage: string;
   bonusPoints: number;
   tier: string;
   referralCode: string;
@@ -212,4 +213,77 @@ export interface TravelerPublicProfile {
   followingCount?: number;
   visitedHotels: TravelerVisitedHotel[];
   videos: TravelerVideo[];
+}
+
+/** GET /api/client/bonus — solde réel et historique des points. */
+export interface BonusTransaction {
+  id: string;
+  date: string;
+  type: string;
+  label: string;
+  points: number;
+  valeurFcfa: number;
+  createdAt: string;
+  /** false : gain lié à une réservation non confirmée (non présenté comme cadeau). */
+  cadeauValide: boolean;
+}
+
+export interface BonusSolde {
+  currentPoints: number;
+  currentFcfa: number;
+  hasReservation: boolean;
+  reservationsCount: number;
+  transactions: BonusTransaction[];
+}
+
+/** GET /api/client/bonus/dot — grattages « point rouge » (1 par réservation confirmée). */
+export interface PointRouge {
+  canScratch: boolean;
+  available: number;
+  scratchesDone?: number;
+  actionsDone?: number;
+}
+
+/** GET /api/client/analytics?period=… */
+export interface StatsVoyage {
+  totalDepenses: number;
+  nuitsPassees: number;
+  sejoursTermines: number;
+  reservationsActives?: number;
+  villesVisitees: { ville: string; count: number }[];
+}
+
+/** GET /api/client/comments */
+export interface MonCommentaire {
+  id: string;
+  content: string;
+  likesCount: number;
+  createdAt: string;
+  hotelId: string;
+  hotelNom: string;
+  hotelVille: string;
+}
+
+/** GET /api/client/reviews?mes_avis=true (lignes hotel_reviews). */
+export interface MonAvis {
+  id: string;
+  rating_global: number;
+  titre: string | null;
+  commentaire: string | null;
+  reponse_hotel: string | null;
+  created_at: string;
+  hotels: { id: string; nom: string; ville: string | null } | null;
+}
+
+/** GET /api/feed/favorites?list=true — établissements suivis. */
+export interface Abonnement {
+  id: string;
+  hotelId: string;
+  partnerId?: string | null;
+  nom: string;
+  ville: string;
+  pays: string;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  etoiles: number | null;
 }
