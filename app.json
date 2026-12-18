@@ -10,7 +10,11 @@
     "backgroundColor": "#000000",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "fr.otelix.app"
+      "bundleIdentifier": "fr.otelix.app",
+      "associatedDomains": [
+        "applinks:otelix.ci",
+        "applinks:www.otelix.ci"
+      ]
     },
     "android": {
       "package": "fr.otelix.app",
@@ -18,7 +22,149 @@
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/icon.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/auth"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/checkout-scan"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/checkin-client"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/checkin-digital"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/room-service"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/chambre"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/v/"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/r/"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/live/"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/hotels"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/voyageurs"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/partenaires"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/auth"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/checkout-scan"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/checkin-client"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/checkin-digital"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/room-service"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/chambre"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/v/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/r/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/live/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/hotels"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/voyageurs"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/partenaires"
+            },
+            {
+              "scheme": "https",
+              "host": "otelix.ci",
+              "pathPrefix": "/checkin/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.otelix.ci",
+              "pathPrefix": "/checkin/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/images/icon.png"
@@ -30,6 +176,13 @@
       "expo-image",
       "expo-web-browser",
       "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#E5000A"
+        }
+      ],
       [
         "expo-splash-screen",
         {

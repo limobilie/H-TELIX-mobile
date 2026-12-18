@@ -1,11 +1,17 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { FeedList } from "@/components/feed/FeedList";
 import { Loading, Message } from "@/components/ui/States";
 import { useFeedQuery } from "@/hooks/queries";
+import { estUuid } from "@/lib/liens";
 
-/** Accueil : flux vidéo des établissements et voyageurs (page / du web). */
+/**
+ * Accueil : flux vidéo des établissements et voyageurs (page / du web).
+ * ?video=<id> (lien de partage /v/<id>) : le flux s'ouvre sur cette vidéo.
+ */
 export default function AccueilScreen() {
-  const { data, isLoading, isError, refetch, isRefetching } = useFeedQuery();
+  const { video } = useLocalSearchParams<{ video?: string }>();
+  const videoId = estUuid(video) ? video : null;
+  const { data, isLoading, isError, refetch, isRefetching } = useFeedQuery(videoId);
 
   if (isLoading) return <Loading />;
   if (isError) {
@@ -22,6 +28,8 @@ export default function AccueilScreen() {
 
   return (
     <FeedList
+      // Nouvelle vidéo partagée : la liste repart du début (sur cette vidéo).
+      key={videoId ?? "flux"}
       items={data ?? []}
       refreshing={isRefetching}
       onRefresh={() => { refetch(); }}

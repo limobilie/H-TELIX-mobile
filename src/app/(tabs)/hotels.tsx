@@ -3,11 +3,13 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HotelCard } from "@/components/hotels/HotelCard";
+import { CarrouselPub } from "@/components/hotels/CarrouselPub";
 import { PalmaresPopup } from "@/components/hotels/PalmaresPopup";
 import { Icon } from "@/components/ui/Icon";
 import { Loading, Message } from "@/components/ui/States";
 import { useHotelCatalog } from "@/hooks/queries";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 const TOUTES = "Toutes les villes";
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
@@ -76,8 +78,8 @@ export default function HotelsScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 4 }}>
-            <Text style={styles.kicker}>OTELIX</Text>
-            <Text style={styles.title}>Trouvez votre établissement</Text>
+            <Text style={styles.kicker}><Tr>{"OTELIX"}</Tr></Text>
+            <Text style={styles.title}><Tr>{"Trouvez votre établissement"}</Tr></Text>
 
             <View style={styles.search}>
               <Icon name="search" size={20} color={colors.white60} />
@@ -107,13 +109,15 @@ export default function HotelsScreen() {
               ))}
             </ScrollView>
 
+            <CarrouselPub />
+
             <Text style={styles.count}>
               {filtres.length} établissement{filtres.length > 1 ? "s" : ""}
             </Text>
           </View>
         }
         ListEmptyComponent={
-          <Text style={styles.empty}>Aucun établissement ne correspond à votre recherche.</Text>
+          <Text style={styles.empty}><Tr>{"Aucun établissement ne correspond à votre recherche."}</Tr></Text>
         }
       />
       <PalmaresPopup />

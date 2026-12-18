@@ -79,6 +79,8 @@ export function useFeedSubscription({ hotelId, partnerId, travelerId }: Cible) {
     isSubscribed: Boolean(data?.isSubscribed),
     totalSubscribers: data?.totalSubscribers ?? 0,
     isPending: mutation.isPending,
+    /** Vrai une fois l'état réel relu sur le serveur. */
+    charge: data !== undefined,
     toggle: () => {
       if (targetId && !mutation.isPending) mutation.mutate();
     },

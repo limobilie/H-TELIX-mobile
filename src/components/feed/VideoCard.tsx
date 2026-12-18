@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { memo, useEffect, useRef, useState } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
+import { useCreatorViewTracker } from "@/hooks/useCreatorViewTracker";
 import { useFeedComments } from "@/hooks/useFeedComments";
 import { useFeedInteractions } from "@/hooks/useFeedInteractions";
 import { API_URL } from "@/lib/config";
@@ -44,6 +45,12 @@ export const VideoCard = memo(function VideoCard({ item, height, isActive, isNea
     enabled: isNear,
   });
   const { commentCount } = useFeedComments(item.videoId, isNear);
+  // OTELIX Créateur : temps réellement regardé des vidéos de voyageurs (comme le web).
+  const suiviCreateur = useCreatorViewTracker({
+    videoId: item.videoId,
+    enabled: item.authorType === "client" && Boolean(item.videoId),
+    isActive,
+  });
 
   // Hors écran, la pause manuelle est oubliée : la vidéo repart à son retour.
   const [etaitActive, setEtaitActive] = useState(isActive);
@@ -72,7 +79,7 @@ export const VideoCard = memo(function VideoCard({ item, height, isActive, isNea
   return (
     <View style={{ height, backgroundColor: colors.black }}>
       {miniature ? <Image source={{ uri: miniature }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-      {isNear ? <Lecteur uri={item.videoUrl} playing={isActive && !paused} muted={isMuted} /> : null}
+      {isNear ? <Lecteur uri={item.videoUrl} playing={isActive && !paused} muted={isMuted} onTimeUpdate={suiviCreateur.onTimeUpdate} /> : null}
 
       <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)} accessibilityLabel={paused ? "Lecture" : "Pause"}>
         {paused ? (
@@ -121,11 +128,29 @@ export const VideoCard = memo(function VideoCard({ item, height, isActive, isNea
   );
 });
 
-function Lecteur({ uri, playing, muted }: { uri: string; playing: boolean; muted: boolean }) {
+function Lecteur({
+  uri,
+  playing,
+  muted,
+  onTimeUpdate,
+}: {
+  uri: string;
+  playing: boolean;
+  muted: boolean;
+  onTimeUpdate?: (position: number) => void;
+}) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.muted = muted;
+    p.timeUpdateEventInterval = 0.5;
   });
+
+  // Position de lecture pour le suivi des vues créateur.
+  useEffect(() => {
+    if (!onTimeUpdate) return;
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => onTimeUpdate(currentTime));
+    return () => sub.remove();
+  }, [player, onTimeUpdate]);
 
   useEffect(() => {
     appliquerSon(player, muted);

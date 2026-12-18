@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SocialListsSheet, type OngletSocial } from "@/components/social/SocialListsSheet";
 import { SignalementSheet } from "@/components/support/SignalementSheet";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -13,10 +14,11 @@ import { VideoPlayerModal } from "@/components/video/VideoPlayerModal";
 import { useTravelerProfile } from "@/hooks/queries";
 import { useFeedSubscription } from "@/hooks/useFeedSubscription";
 import { API_URL } from "@/lib/config";
-import { nombre, nomVoyageur } from "@/lib/format";
+import { nombre, nomVoyageur, moisAnnee } from "@/lib/format";
 import type { TravelerVideo } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 type Onglet = "videos" | "hotels";
 
@@ -36,6 +38,8 @@ export default function VoyageurScreen() {
   const [onglet, setOnglet] = useState<Onglet>("videos");
   const [lecture, setLecture] = useState<TravelerVideo | null>(null);
   const [signalement, setSignalement] = useState(false);
+  // Listes Fans / Abonnements : visibles par le propriétaire seul (comme le web).
+  const [social, setSocial] = useState<OngletSocial | null>(null);
 
   if (profil.isLoading) return <Loading />;
   if (!t) {
@@ -80,7 +84,7 @@ export default function VoyageurScreen() {
           {t.isCertified ? <Icon name="verified" size={20} color={colors.verified} /> : null}
         </View>
         <View style={styles.badges}>
-          {t.estCreateur ? <Text style={[styles.badge, styles.badgeCreateur]}>Créateur</Text> : null}
+          {t.estCreateur ? <Text style={[styles.badge, styles.badgeCreateur]}><Tr>{"Créateur"}</Tr></Text> : null}
           {t.missWe?.titre ? <Text style={[styles.badge, styles.badgeMiss]}>{t.missWe.titre}</Text> : null}
           {t.tier ? <Text style={[styles.badge, styles.badgeTier]}>{t.tier}</Text> : null}
         </View>
@@ -92,14 +96,14 @@ export default function VoyageurScreen() {
         {t.bio ? <Text style={styles.bio}>{t.bio}</Text> : null}
         {t.memberSince ? (
           <Text style={styles.muted}>
-            Membre depuis {new Date(t.memberSince).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+            <Tr>{"Membre depuis"}</Tr> {moisAnnee(t.memberSince)}
           </Text>
         ) : null}
       </View>
 
       <View style={styles.stats}>
-        <Stat valeur={nombre(abonnement.totalSubscribers || t.followersCount)} label="Fans" />
-        <Stat valeur={nombre(t.followingCount ?? 0)} label="Abonnements" />
+        <Stat valeur={nombre(abonnement.totalSubscribers || t.followersCount)} label="Fans" onPress={estMoi ? () => setSocial("fans") : undefined} />
+        <Stat valeur={nombre(t.followingCount ?? 0)} label="Abonnements" onPress={estMoi ? () => setSocial("abonnements") : undefined} />
         <Stat valeur={nombre(t.totalLikes)} label="Likes" />
         <Stat valeur={nombre(t.nbSejours)} label="Séjours" />
       </View>
@@ -120,9 +124,16 @@ export default function VoyageurScreen() {
         <Button label="PARTAGER" icon="share" variant="secondary" onPress={partager} style={{ flex: 1 }} />
       </View>
 
+      {/* Miss Wê : statistiques visibles par elle seule (comme sur le web). */}
+      {estMoi && t.missWe ? (
+        <View style={{ paddingHorizontal: 16, marginTop: 10 }}>
+          <Button label="Mes statistiques Miss Wê" icon="emoji-events" variant="secondary" onPress={() => router.push("/miss-statistiques")} />
+        </View>
+      ) : null}
+
       <Pressable onPress={() => setSignalement(true)} style={styles.signaler} accessibilityRole="button" hitSlop={6}>
         <Icon name="flag" size={15} color={colors.white50} />
-        <Text style={styles.signalerText}>Signaler un problème</Text>
+        <Text style={styles.signalerText}><Tr>{"Signaler un problème"}</Tr></Text>
       </Pressable>
 
       <View style={styles.onglets}>
@@ -146,8 +157,7 @@ export default function VoyageurScreen() {
           refreshControl={<RefreshControl refreshing={profil.isRefetching} onRefresh={() => { profil.refetch(); }} tintColor={colors.white} />}
           ListEmptyComponent={
             <Text style={[styles.muted, styles.vide]}>
-              Aucune vidéo publiée pour le moment. Les vidéos partagées par ce voyageur apparaîtront ici.
-            </Text>
+              <Tr>{"Aucune vidéo publiée pour le moment. Les vidéos partagées par ce voyageur apparaîtront ici."}</Tr></Text>
           }
           renderItem={({ item }) => (
             <Pressable onPress={() => setLecture(item)} style={[styles.tuile, { width: cote, height: cote * 1.6 }]} accessibilityLabel={item.caption || "Vidéo"}>
@@ -173,7 +183,7 @@ export default function VoyageurScreen() {
           keyExtractor={(h) => h.id}
           ListHeaderComponent={entete}
           contentContainerStyle={{ gap: 10, paddingBottom: insets.bottom + 32 }}
-          ListEmptyComponent={<Text style={[styles.muted, styles.vide]}>Aucun séjour public pour le moment.</Text>}
+          ListEmptyComponent={<Text style={[styles.muted, styles.vide]}><Tr>{"Aucun séjour public pour le moment."}</Tr></Text>}
           renderItem={({ item }) => (
             <Pressable onPress={() => router.push(`/hotels/${item.id}`)} style={styles.hotel}>
               <View style={styles.hotelImg}>
@@ -192,24 +202,27 @@ export default function VoyageurScreen() {
 
       <ScreenHeader title="" transparent />
       <VideoPlayerModal uri={lecture?.video_url ?? null} caption={lecture?.caption} onClose={() => setLecture(null)} />
+      {estMoi ? (
+        <SocialListsSheet visible={social !== null} onglet={social ?? "fans"} onOnglet={setSocial} onClose={() => setSocial(null)} />
+      ) : null}
       <SignalementSheet visible={signalement} onClose={() => setSignalement(false)} profileId={t.id} />
     </View>
   );
 }
 
-function Stat({ valeur, label }: { valeur: string; label: string }) {
+function Stat({ valeur, label, onPress }: { valeur: string; label: string; onPress?: () => void }) {
   return (
-    <View style={styles.stat}>
+    <Pressable style={styles.stat} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined}>
       <Text style={styles.statValue}>{valeur}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
+      <Text style={[styles.statLabel, onPress && { textDecorationLine: "underline" }]}><Tr>{label}</Tr></Text>
+    </Pressable>
   );
 }
 
 function OngletBtn({ actif, label, onPress }: { actif: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[styles.onglet, actif && styles.ongletActif]} accessibilityRole="tab" accessibilityState={{ selected: actif }}>
-      <Text style={[styles.ongletTxt, actif && { color: colors.white }]}>{label}</Text>
+      <Text style={[styles.ongletTxt, actif && { color: colors.white }]}><Tr>{label}</Tr></Text>
     </Pressable>
   );
 }

@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 
@@ -28,6 +29,7 @@ export function Button({
   uppercase?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { Tauto } = useT();
   const inactif = disabled || loading;
   return (
     <Pressable
@@ -50,7 +52,7 @@ export function Button({
       ) : (
         <>
           <Text style={[styles.label, variant === "secondary" && styles.labelSecondary, uppercase && styles.upper]}>
-            {label}
+            {Tauto(label)}
           </Text>
           {icon ? <Icon name={icon} size={18} /> : null}
         </>

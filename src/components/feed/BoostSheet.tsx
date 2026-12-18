@@ -7,6 +7,7 @@ import { colors, fonts } from "@/theme";
 import { Button } from "../ui/Button";
 import { Choice } from "../ui/Choice";
 import { Sheet } from "../ui/Sheet";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * Boost d'une vidéo de voyageur — port de VideoBoostModal (formule
@@ -89,8 +90,7 @@ export function BoostSheet({
             onPress={() => {}}
           />
           <Text style={styles.note}>
-            Paiement sécurisé par Jèko : Wave, Orange Money, MTN MoMo, Moov Money, Djamo.
-          </Text>
+            <Tr>{"Paiement sécurisé par Jèko : Wave, Orange Money, MTN MoMo, Moov Money, Djamo."}</Tr></Text>
           {erreur ? <Text style={styles.err}>{erreur}</Text> : null}
           <Button label="Payer 10 000 FCFA" icon="lock" onPress={payer} loading={envoi} />
         </>

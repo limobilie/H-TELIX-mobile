@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BiensImmobilier } from "@/components/partenaires/BiensImmobilier";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -16,6 +17,7 @@ import { api, ApiError } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { nombre } from "@/lib/format";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /** GET /api/partenaires/[id] (fiche publique d'un partenaire actif). */
 interface Partenaire {
@@ -71,6 +73,8 @@ export default function PartenaireScreen() {
     );
   }
 
+  // Même détection que le web (isLimobilieNom) : le catalogue immobilier est celui de Limobilié.
+  const immobilier = p.nom.toLowerCase().includes("limobili");
   const banniere = urlImage(p.cover_url);
   const logo = urlImage(p.logo_url);
   const tuile = (width - 4) / 3;
@@ -108,7 +112,7 @@ export default function PartenaireScreen() {
             <Text style={styles.nom}>{p.nom}</Text>
             <Icon name="verified" size={18} color={colors.verified} />
           </View>
-          <Text style={styles.type}>Partenaire OTELIX</Text>
+          <Text style={styles.type}><Tr>{"Partenaire OTELIX"}</Tr></Text>
 
           <View style={styles.stats}>
             <Stat valeur={p.videos.length} label="Vidéos" />
@@ -128,6 +132,8 @@ export default function PartenaireScreen() {
           {p.description ? <Text style={styles.description}>{p.description}</Text> : null}
         </View>
 
+        {immobilier ? <BiensImmobilier /> : null}
+
         {p.videos.length > 0 ? (
           <View style={styles.grid}>
             {p.videos.map((v) => (
@@ -141,7 +147,7 @@ export default function PartenaireScreen() {
             ))}
           </View>
         ) : (
-          <Text style={styles.aucune}>Aucune vidéo publiée pour le moment.</Text>
+          <Text style={styles.aucune}><Tr>{"Aucune vidéo publiée pour le moment."}</Tr></Text>
         )}
       </ScrollView>
 
@@ -154,7 +160,7 @@ function Stat({ valeur, label }: { valeur: number; label: string }) {
   return (
     <View style={{ alignItems: "center", flex: 1 }}>
       <Text style={styles.statValue}>{nombre(valeur)}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statLabel}><Tr>{label}</Tr></Text>
     </View>
   );
 }

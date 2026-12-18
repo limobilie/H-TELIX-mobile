@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Alert, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -10,6 +10,8 @@ import { api, ApiError } from "@/lib/api";
 import { dateCourte } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** GET /api/client/stay-pass (web/app/api/client/stay-pass). */
 interface StayPass {
@@ -72,11 +74,11 @@ export default function SejourScreen() {
         body: { action: a, stayId: pass.data?.id, source: pass.data?.source },
       }),
     onSuccess: (r) => {
-      if (r.message) Alert.alert("OTELIX", r.message);
+      if (r.message) alerte("OTELIX", r.message);
       queryClient.invalidateQueries({ queryKey: ["stay-pass"] });
       queryClient.invalidateQueries({ queryKey: ["client", "stays"] });
     },
-    onError: (e) => Alert.alert("Action impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Action impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   if (!session) {
@@ -110,7 +112,7 @@ export default function SejourScreen() {
   const peutCheckin = s.source === "reservation" && s.statut === "confirmee";
 
   const confirmerCheckout = () =>
-    Alert.alert(
+    alerte(
       "Check-out express",
       `Vous vous apprêtez à libérer ${s.chambreNumero ? `la chambre ${s.chambreNumero}` : "votre chambre"} de l’établissement ${s.hotelNom}.`,
       [
@@ -143,7 +145,7 @@ export default function SejourScreen() {
           <View style={styles.carte}>
             <Icon name="wifi" size={22} color={colors.hospitalityGold} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.carteTitre}>Wi-Fi de l’établissement</Text>
+              <Text style={styles.carteTitre}><Tr>{"Wi-Fi de l’établissement"}</Tr></Text>
               <Text selectable style={styles.wifi}>{s.wifiPassword}</Text>
             </View>
           </View>
@@ -155,7 +157,7 @@ export default function SejourScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.carteTitre}>{s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.label ?? "Dossier d’arrivée" : "Dossier d’arrivée"}</Text>
               {s.checkinVerifie === "rejete" && s.checkinRejetMotif ? <Text style={styles.muted}>{s.checkinRejetMotif}</Text> : null}
-              {!s.checkinVerifie ? <Text style={styles.muted}>Envoyez votre pièce d’identité avant d’arriver.</Text> : null}
+              {!s.checkinVerifie ? <Text style={styles.muted}><Tr>{"Envoyez votre pièce d’identité avant d’arriver."}</Tr></Text> : null}
             </View>
             {s.checkinVerifie !== "valide" ? (
               <Button
@@ -187,7 +189,7 @@ function Info({ icon, label, valeur }: { icon: IconName; label: string; valeur: 
   return (
     <View style={styles.info}>
       <Icon name={icon} size={18} color={colors.white50} />
-      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoLabel}><Tr>{label}</Tr></Text>
       <Text style={styles.infoValeur}>{valeur}</Text>
     </View>
   );

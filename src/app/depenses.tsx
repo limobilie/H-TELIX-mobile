@@ -9,6 +9,7 @@ import { useStatsVoyage } from "@/hooks/queries";
 import { capitaliser, nombre } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 type Periode = "week" | "month" | "year";
 
@@ -50,7 +51,7 @@ export default function DepensesScreen() {
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 32 }}
         refreshControl={<RefreshControl refreshing={stats.isRefetching} onRefresh={() => { stats.refetch(); }} tintColor={colors.white} />}
       >
-        <Text style={styles.sub}>Activité réelle et consommation de vos séjours</Text>
+        <Text style={styles.sub}><Tr>{"Activité réelle et consommation de vos séjours"}</Tr></Text>
 
         <View style={styles.periodes}>
           {PERIODES.map((p) => {
@@ -103,7 +104,7 @@ function Tuile({ icon, teinte, titre, valeur, unite, detail }: { icon: IconName;
   return (
     <View style={styles.tuile}>
       <View style={styles.tuileHead}>
-        <Text style={styles.tuileTitre}>{titre}</Text>
+        <Text style={styles.tuileTitre}><Tr>{titre}</Tr></Text>
         <View style={[styles.tuileIcon, { backgroundColor: `${teinte}26` }]}>
           <Icon name={icon} size={18} color={teinte} />
         </View>
@@ -111,7 +112,7 @@ function Tuile({ icon, teinte, titre, valeur, unite, detail }: { icon: IconName;
       <Text style={styles.valeur}>
         {valeur} <Text style={styles.unite}>{unite}</Text>
       </Text>
-      <Text style={styles.detail} numberOfLines={2}>{detail}</Text>
+      <Text style={styles.detail} numberOfLines={2}><Tr>{detail}</Tr></Text>
     </View>
   );
 }

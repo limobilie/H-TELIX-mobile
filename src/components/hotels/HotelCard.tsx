@@ -7,6 +7,7 @@ import type { CatalogHotel } from "@/lib/types";
 import { colors, fonts } from "@/theme";
 import { Icon } from "../ui/Icon";
 import { Stars } from "../ui/Stars";
+import { Tr } from "@/components/ui/Tr";
 
 function prixMin(chambres: { tarif_nuit: number | null }[]): number | null {
   const prix = chambres.map((c) => c.tarif_nuit).filter((p): p is number => p !== null && p > 0);
@@ -48,7 +49,7 @@ export function HotelCard({ hotel, index }: { hotel: CatalogHotel; index: number
       {hotel.plan === "prestige" ? (
         <View style={styles.recommande}>
           <Icon name="workspace-premium" size={13} />
-          <Text style={styles.recommandeText}>Recommandé</Text>
+          <Text style={styles.recommandeText}><Tr>{"Recommandé"}</Tr></Text>
         </View>
       ) : null}
 

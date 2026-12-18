@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
@@ -6,11 +6,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Loading, Message } from "@/components/ui/States";
 import { useNotifications } from "@/hooks/queries";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { dateCourte } from "@/lib/format";
+import { ecranPourCheminSite, estUuid } from "@/lib/liens";
 import type { ClientNotification } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { useT } from "@/providers/LangProvider";
 
 function icone(type: string): IconName {
   if (type.includes("reservation") || type.includes("sejour")) return "event";
@@ -53,18 +56,30 @@ export default function NotificationsScreen() {
       keyExtractor={(n) => n.id}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24, paddingHorizontal: 16, gap: 10, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.white} />}
-      ListHeaderComponent={<Text style={styles.title}>Notifications</Text>}
-      ListEmptyComponent={<Text style={styles.empty}>Aucune notification pour le moment.</Text>}
+      ListHeaderComponent={<Text style={styles.title}><Tr>{"Notifications"}</Tr></Text>}
+      ListEmptyComponent={<Text style={styles.empty}><Tr>{"Aucune notification pour le moment."}</Tr></Text>}
       renderItem={({ item }) => <Ligne n={item} />}
     />
   );
 }
 
+/** Écran ouvert au toucher : lien de la notification, sinon vidéo, abonné ou hôtel. */
+function cible(n: ClientNotification): string | null {
+  const m = n.metadata ?? {};
+  const lien = typeof m.lien === "string" ? ecranPourCheminSite(m.lien) : null;
+  if (lien) return lien;
+  if (typeof m.video_id === "string" && estUuid(m.video_id)) return `/?video=${m.video_id}`;
+  if (typeof m.live_id === "string" && estUuid(m.live_id)) return `/lives/${m.live_id}`;
+  if (typeof m.follower_id === "string" && estUuid(m.follower_id)) return `/voyageurs/${m.follower_id}`;
+  return n.hotel_id ? `/hotels/${n.hotel_id}` : null;
+}
+
 function Ligne({ n }: { n: ClientNotification }) {
+  const href = cible(n);
   return (
     <Pressable
-      disabled={!n.hotel_id}
-      onPress={() => n.hotel_id && router.push(`/hotels/${n.hotel_id}`)}
+      disabled={!href}
+      onPress={() => href && router.push(href as never)}
       style={[styles.item, !n.is_read && styles.itemNonLu]}
     >
       <View style={styles.icon}>
@@ -74,13 +89,78 @@ function Ligne({ n }: { n: ClientNotification }) {
         {n.title ? <Text style={styles.itemTitle}>{n.title}</Text> : null}
         {n.message ? <Text style={styles.itemText}>{n.message}</Text> : null}
         <Text style={styles.date}>{dateCourte(n.created_at)}</Text>
+        {n.type === "guest_reservation" ? <Invitation n={n} /> : null}
       </View>
       {!n.is_read ? <View style={styles.dot} /> : null}
     </Pressable>
   );
 }
 
+/**
+ * Séjour offert par un proche : accepter (la réservation est rattachée au
+ * compte et le Pass Séjour débloqué) ou décliner — POST /api/client/notifications
+ * { action: accept | reject, notificationId }, comme le centre de notifications web.
+ */
+function Invitation({ n }: { n: ClientNotification }) {
+  const { T } = useT();
+  const queryClient = useQueryClient();
+  const reponse = useMutation({
+    mutationFn: (action: "accept" | "reject") =>
+      api("/api/client/notifications", { method: "POST", body: { action, notificationId: n.id } }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["client", "notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["client", "stays"] });
+    },
+  });
+  const statut = reponse.isSuccess ? (reponse.variables === "accept" ? "accepte" : "refuse") : n.statut;
+
+  if (statut === "accepte") {
+    return (
+      <Pressable onPress={() => router.push("/carnet")} style={[styles.etat, styles.etatOk]}>
+        <Icon name="check-circle" size={16} color={colors.success} />
+        <Text style={[styles.etatTexte, { color: colors.success, flex: 1 }]}><Tr>{"Séjour accepté & Pass activé"}</Tr></Text>
+        <Text style={[styles.etatTexte, { color: colors.success, textDecorationLine: "underline" }]}><Tr>{"Voir mon Pass"}</Tr></Text>
+      </Pressable>
+    );
+  }
+  if (statut === "refuse") {
+    return (
+      <View style={styles.etat}>
+        <Icon name="cancel" size={16} color={colors.white50} />
+        <Text style={[styles.etatTexte, { color: colors.white50 }]}><Tr>{"Invitation déclinée"}</Tr></Text>
+      </View>
+    );
+  }
+  if (statut !== "en_attente") return null;
+
+  return (
+    <View style={{ gap: 6, marginTop: 8 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Pressable disabled={reponse.isPending} onPress={() => reponse.mutate("reject")} style={[styles.bouton, styles.boutonSecondaire, reponse.isPending && { opacity: 0.5 }]}>
+          <Text style={styles.boutonTexte}><Tr>{"Décliner"}</Tr></Text>
+        </Pressable>
+        <Pressable disabled={reponse.isPending} onPress={() => reponse.mutate("accept")} style={[styles.bouton, { backgroundColor: colors.otelixRed }, reponse.isPending && { opacity: 0.5 }]}>
+          <Icon name="check-circle" size={15} color={colors.white} />
+          <Text style={[styles.boutonTexte, { fontFamily: fonts.interSemiBold }]}>
+            <Tr>{reponse.isPending && reponse.variables === "accept" ? "Validation…" : "Accepter le séjour"}</Tr>
+          </Text>
+        </Pressable>
+      </View>
+      {reponse.isError ? (
+        <Text style={styles.erreur}>{reponse.error instanceof ApiError ? reponse.error.message : T("Action impossible. Réessayez.")}</Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  etat: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, padding: 8, borderRadius: 10, backgroundColor: colors.white08 },
+  etatOk: { backgroundColor: "rgba(16,185,129,0.1)" },
+  etatTexte: { fontFamily: fonts.interMedium, fontSize: 12 },
+  bouton: { flex: 1, minHeight: 36, borderRadius: 10, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  boutonSecondaire: { backgroundColor: colors.white10 },
+  boutonTexte: { color: colors.white, fontFamily: fonts.interMedium, fontSize: 12 },
+  erreur: { color: "#FF4D55", fontFamily: fonts.interMedium, fontSize: 12 },
   title: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 26, marginBottom: 8 },
   empty: { color: colors.white50, fontFamily: fonts.inter, textAlign: "center", marginTop: 60 },
   item: { flexDirection: "row", gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },

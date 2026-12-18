@@ -10,14 +10,21 @@ import { colors, fonts } from "@/theme";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Message } from "../ui/States";
+import { InvitesColonne, pisteCamera } from "./InvitesColonne";
 import { LiveChat } from "./LiveChat";
+import { useParticipationLive } from "./useParticipationLive";
 import { useLiveRoom } from "./useLiveRoom";
+import { Tr } from "@/components/ui/Tr";
 
 registerGlobals();
 
 type Etape = "chargement" | "attente" | "en_direct" | "termine" | "introuvable" | "erreur";
 
-/** Spectateur d'un live — port de web/app/live/[id]/page.tsx. */
+/**
+ * Spectateur d'un live — port de web/app/live/[id]/page.tsx : vidéo du
+ * diffuseur (ou de l'invité mis au premier plan), vignettes des invités,
+ * chat, likes et participation en vidéo pour les abonnés.
+ */
 export default function LiveViewer({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
   const [etape, setEtape] = useState<Etape>("chargement");
@@ -30,6 +37,7 @@ export default function LiveViewer({ id }: { id: string }) {
   const [abonnement, setAbonnement] = useState<"idle" | "envoi" | "erreur">("idle");
   const hostId = live?.auteur?.id ?? null;
   const { messages, spectateurs, likes, enPause, envoyer, aimer } = useLiveRoom(room, hostId);
+  const participation = useParticipationLive(room, hostId, id);
 
   useEffect(() => {
     let annule = false;
@@ -118,9 +126,22 @@ export default function LiveViewer({ id }: { id: string }) {
     );
   }
 
+  // Premier plan : l'invité choisi par le diffuseur, sinon le diffuseur.
+  const vedette = participation.vedette;
+  const moi = room?.localParticipant.identity ?? null;
+  const videoPrincipale = vedette ? pisteCamera(vedette) : video;
+  const diffuseur = hostId ? room?.remoteParticipants.get(hostId) : undefined;
+  const vignettes = [
+    ...(vedette && diffuseur ? [diffuseur] : []),
+    ...participation.invites.filter((p) => p.identity !== vedette?.identity),
+  ];
+
   return (
     <View style={styles.page}>
-      {video ? <VideoView videoTrack={video} style={StyleSheet.absoluteFill} objectFit="cover" /> : null}
+      {videoPrincipale ? (
+        <VideoView videoTrack={videoPrincipale} style={StyleSheet.absoluteFill} objectFit="cover" mirror={vedette?.identity === moi} />
+      ) : null}
+      <InvitesColonne participants={vignettes} moi={moi} top={insets.top + 60} version={participation.version} />
       {etape !== "en_direct" || enPause ? (
         <View style={styles.centre}>
           <ActivityIndicator color={colors.white} />
@@ -137,7 +158,7 @@ export default function LiveViewer({ id }: { id: string }) {
           {live?.titre ? <Text style={styles.titre} numberOfLines={1}>{live.titre}</Text> : null}
         </View>
         <View style={styles.badge}>
-          <Text style={styles.badgeTxt}>EN DIRECT</Text>
+          <Text style={styles.badgeTxt}><Tr>{"EN DIRECT"}</Tr></Text>
         </View>
         <View style={styles.compteur}>
           <Icon name="visibility" size={14} />
@@ -146,6 +167,42 @@ export default function LiveViewer({ id }: { id: string }) {
           <Text style={styles.compteurTxt}>{likes}</Text>
         </View>
       </View>
+
+      {/* Participation en vidéo : réservée aux abonnés (seuls autorisés à écrire au diffuseur). */}
+      {etape === "en_direct" && peutChatter ? (
+        <View style={[styles.participation, { top: insets.top + 60 }]}>
+          {participation.statut === "invite" ? (
+            <>
+              <Pressable
+                onPress={participation.basculerMicro}
+                style={styles.rond}
+                accessibilityLabel={participation.micActif ? "Couper le micro" : "Activer le micro"}
+              >
+                <Icon name={participation.micActif ? "mic" : "mic-off"} size={20} color={participation.micActif ? colors.white : "#fca5a5"} />
+              </Pressable>
+              <Pressable onPress={participation.quitter} style={[styles.pilule, { backgroundColor: colors.otelixRed }]} accessibilityRole="button">
+                <Icon name="call-end" size={16} />
+                <Text style={styles.piluleTxt}><Tr>{"Quitter"}</Tr></Text>
+              </Pressable>
+            </>
+          ) : participation.statut === "demande" ? (
+            <Pressable onPress={participation.annulerDemande} style={styles.pilule} accessibilityRole="button">
+              <ActivityIndicator size="small" color={colors.white} />
+              <Text style={styles.piluleTxt}><Tr>{"Demande envoyée · Annuler"}</Tr></Text>
+            </Pressable>
+          ) : (
+            <Pressable onPress={participation.demander} style={styles.pilule} accessibilityRole="button">
+              <Icon name="videocam" size={16} />
+              <Text style={styles.piluleTxt}><Tr>{"Participer en vidéo"}</Tr></Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+      {participation.erreur ? (
+        <View style={[styles.toast, { top: insets.top + 110 }]}>
+          <Text style={styles.toastTxt}>{participation.erreur}</Text>
+        </View>
+      ) : null}
 
       <LiveChat
         messages={messages}
@@ -182,4 +239,19 @@ const styles = StyleSheet.create({
   badgeTxt: { color: colors.white, fontFamily: fonts.interBold, fontSize: 11 },
   compteur: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   compteurTxt: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12, marginRight: 4 },
+  participation: { position: "absolute", left: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  pilule: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    height: 36,
+    borderWidth: 1,
+    borderColor: colors.white20,
+  },
+  piluleTxt: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 12 },
+  toast: { position: "absolute", left: 12, right: 110, backgroundColor: "rgba(0,0,0,0.75)", borderRadius: 12, padding: 10 },
+  toastTxt: { color: colors.white, fontFamily: fonts.inter, fontSize: 12 },
 });

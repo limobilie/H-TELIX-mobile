@@ -19,11 +19,15 @@ import type {
 } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 
-/** Flux d'accueil : /api/feed (lib/hotels/feed.ts getHotelFeedItems côté web). */
-export function useFeedQuery() {
+/**
+ * Flux d'accueil : /api/feed (lib/hotels/feed.ts getHotelFeedItems côté web).
+ * Avec videoId (lien de partage /v/<id>), la publication partagée vient en
+ * premier, comme sur la page /v/<id> du site.
+ */
+export function useFeedQuery(videoId?: string | null) {
   return useQuery({
-    queryKey: ["feed"],
-    queryFn: async () => (await api<{ items: HotelFeedItem[] }>("/api/feed")).items ?? [],
+    queryKey: ["feed", videoId ?? null],
+    queryFn: async () => (await api<{ items: HotelFeedItem[] }>(`/api/feed${qs({ video: videoId || undefined })}`)).items ?? [],
     staleTime: 60_000,
   });
 }

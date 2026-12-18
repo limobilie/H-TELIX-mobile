@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { api, ApiError } from "@/lib/api";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 type Etape = "email" | "code" | "nouveau" | "succes";
 
@@ -107,7 +108,7 @@ export default function MotDePasseOublieScreen() {
         </Pressable>
 
         <Image source={require("../../assets/images/otelix-logo.png")} style={styles.logo} contentFit="contain" />
-        <Text style={styles.title}>Mot de passe oublié</Text>
+        <Text style={styles.title}><Tr>{"Mot de passe oublié"}</Tr></Text>
 
         {etape === "email" ? (
           <>
@@ -142,10 +143,10 @@ export default function MotDePasseOublieScreen() {
               onSubmitEditing={verifierCode}
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            {renvoye ? <Text style={styles.ok}>Un nouveau code vous a été envoyé.</Text> : null}
+            {renvoye ? <Text style={styles.ok}><Tr>{"Un nouveau code vous a été envoyé."}</Tr></Text> : null}
             <Button label="Vérifier le code" onPress={verifierCode} loading={loading} />
             <Pressable onPress={() => envoyerCode(true)} disabled={loading} style={{ alignSelf: "center" }}>
-              <Text style={styles.link}>Renvoyer le code</Text>
+              <Text style={styles.link}><Tr>{"Renvoyer le code"}</Tr></Text>
             </Pressable>
           </>
         ) : null}
@@ -163,7 +164,7 @@ export default function MotDePasseOublieScreen() {
         {etape === "succes" ? (
           <View style={{ gap: 16, alignItems: "center" }}>
             <Icon name="check-circle" size={56} color={colors.success} />
-            <Text style={styles.subtitle}>Votre mot de passe a été modifié. Vous pouvez vous connecter.</Text>
+            <Text style={styles.subtitle}><Tr>{"Votre mot de passe a été modifié. Vous pouvez vous connecter."}</Tr></Text>
             <Button label="Se connecter" onPress={() => router.replace("/connexion")} style={{ alignSelf: "stretch" }} />
           </View>
         ) : null}

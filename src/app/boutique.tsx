@@ -15,6 +15,7 @@ import { api, ApiError, qs } from "@/lib/api";
 import { dateCourte, nombre, nomVoyageur } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 interface Produit {
   id: string;
@@ -110,7 +111,7 @@ export default function BoutiqueScreen() {
           />
         }
       >
-        <Text style={styles.sub}>Haute couture livrée dans votre chambre d’hôtel ou à votre adresse.</Text>
+        <Text style={styles.sub}><Tr>{"Haute couture livrée dans votre chambre d’hôtel ou à votre adresse."}</Tr></Text>
 
         <View style={styles.onglets}>
           {(["catalogue", "commandes"] as const).map((o) => (
@@ -157,7 +158,7 @@ export default function BoutiqueScreen() {
                       )}
                       {p.stock_disponible <= 0 ? (
                         <View style={styles.epuise}>
-                          <Text style={styles.epuiseText}>Épuisé</Text>
+                          <Text style={styles.epuiseText}><Tr>{"Épuisé"}</Tr></Text>
                         </View>
                       ) : null}
                     </View>
@@ -293,7 +294,7 @@ function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | nu
       <Options titre="Couleur" options={produit.couleurs ?? []} valeur={couleur} onChange={setCouleur} />
 
       <View style={styles.quantite}>
-        <Text style={styles.section}>Quantité</Text>
+        <Text style={styles.section}><Tr>{"Quantité"}</Tr></Text>
         <View style={styles.stepper}>
           <Pressable onPress={() => setQuantite((q) => Math.max(1, q - 1))} style={styles.stepBtn} accessibilityLabel="Diminuer">
             <Icon name="remove" size={18} />
@@ -308,10 +309,10 @@ function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | nu
       {!session ? (
         <Button label="Se connecter pour commander" onPress={() => { fermer(); router.push("/connexion"); }} />
       ) : epuise ? (
-        <Text style={styles.erreur}>Cet article est momentanément épuisé.</Text>
+        <Text style={styles.erreur}><Tr>{"Cet article est momentanément épuisé."}</Tr></Text>
       ) : (
         <>
-          <Text style={styles.section}>Livraison</Text>
+          <Text style={styles.section}><Tr>{"Livraison"}</Tr></Text>
           <View style={styles.onglets}>
             {(["hotel", "personnelle"] as const).map((l) => (
               <Pressable key={l} onPress={() => setLivraison(l)} style={[styles.onglet, livraison === l && styles.ongletOn]} accessibilityRole="radio" accessibilityState={{ selected: livraison === l }}>
@@ -345,7 +346,7 @@ function Options({ titre, options, valeur, onChange }: { titre: string; options:
   if (options.length === 0) return null;
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.section}>{titre}</Text>
+      <Text style={styles.section}><Tr>{titre}</Tr></Text>
       <View style={styles.options}>
         {options.map((o) => (
           <Pressable key={o} onPress={() => onChange(o)} style={[styles.chip, valeur === o && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: valeur === o }}>

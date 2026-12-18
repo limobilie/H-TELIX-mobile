@@ -1,3 +1,5 @@
+import { langueActive } from "@/lib/i18n";
+
 /** 12 500 → « 12 500 » (séparateur français, comme toLocaleString("fr-FR") du web). */
 export function nombre(n: number | null | undefined): string {
   const v = Math.round(Number(n) || 0);
@@ -9,13 +11,38 @@ export function fcfa(n: number | null | undefined): string {
 }
 
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const MOIS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const MOIS_LONGS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** "2026-12-24" → « 24 déc. 2026 ». */
-export function dateCourte(iso: string | null | undefined): string {
-  if (!iso) return "";
+function lireDate(iso: string | null | undefined): Date | null {
+  if (!iso) return null;
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`;
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** "2026-12-24" → « 24 déc. 2026 » (en anglais : « 24 Dec 2026 »), selon la langue de l'appli. */
+export function dateCourte(iso: string | null | undefined): string {
+  const d = lireDate(iso);
+  if (!d) return "";
+  const mois = (langueActive() === "en" ? MOIS_EN : MOIS)[d.getMonth()];
+  return `${d.getDate()} ${mois} ${d.getFullYear()}`;
+}
+
+/** « 24 déc. à 14:05 » (en anglais : « 24 Dec, 14:05 »). */
+export function dateHeure(iso: string | null | undefined): string {
+  const d = lireDate(iso);
+  if (!d) return "";
+  const p = (x: number) => String(x).padStart(2, "0");
+  const heure = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  return langueActive() === "en" ? `${d.getDate()} ${MOIS_EN[d.getMonth()]}, ${heure}` : `${d.getDate()} ${MOIS[d.getMonth()]} à ${heure}`;
+}
+
+/** « décembre 2026 » (en anglais : « December 2026 »). */
+export function moisAnnee(iso: string | Date | null | undefined): string {
+  const d = iso instanceof Date ? iso : lireDate(iso);
+  if (!d) return "";
+  return `${(langueActive() === "en" ? MOIS_LONGS_EN : MOIS_LONGS)[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /** Date du jour décalée de `jours`, au format AAAA-MM-JJ (heure locale). */

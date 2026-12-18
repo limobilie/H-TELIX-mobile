@@ -5,6 +5,7 @@ import { colors, fonts } from "@/theme";
 import { Button } from "../ui/Button";
 import { Choice } from "../ui/Choice";
 import { Sheet } from "../ui/Sheet";
+import { Tr } from "@/components/ui/Tr";
 
 /** Motifs de web/components/feed/ReportModal.tsx. */
 const MOTIFS = [
@@ -66,17 +67,16 @@ export function ReportSheet({
       {envoye ? (
         <>
           <Text style={styles.ok}>
-            Signalement enregistré. Notre équipe de modération l’examinera dans les plus brefs délais.
-          </Text>
+            <Tr>{"Signalement enregistré. Notre équipe de modération l’examinera dans les plus brefs délais."}</Tr></Text>
           <Button label="Fermer" onPress={fermer} variant="secondary" />
         </>
       ) : (
         <>
-          <Text style={styles.label}>MOTIF DU SIGNALEMENT</Text>
+          <Text style={styles.label}><Tr>{"MOTIF DU SIGNALEMENT"}</Tr></Text>
           {MOTIFS.map((m) => (
             <Choice key={m.value} label={m.label} selected={motif === m.value} onPress={() => setMotif(m.value)} />
           ))}
-          <Text style={styles.label}>PRÉCISIONS (FACULTATIF)</Text>
+          <Text style={styles.label}><Tr>{"PRÉCISIONS (FACULTATIF)"}</Tr></Text>
           <TextInput
             value={details}
             onChangeText={setDetails}

@@ -18,6 +18,7 @@ import { dateCourte } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 import { Icon } from "../ui/Icon";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * Tiroir de commentaires d'une vidéo — port de web/components/ui/CommentsDrawer.tsx :
@@ -81,7 +82,7 @@ export function CommentsSheet({
               keyExtractor={(c) => c.id}
               style={{ flexGrow: 0, maxHeight: 380 }}
               contentContainerStyle={{ padding: 16, gap: 16 }}
-              ListEmptyComponent={<Text style={styles.empty}>Soyez le premier à commenter.</Text>}
+              ListEmptyComponent={<Text style={styles.empty}><Tr>{"Soyez le premier à commenter."}</Tr></Text>}
               renderItem={({ item }) => (
                 <View style={styles.comment}>
                   <View style={styles.avatar}>
@@ -133,7 +134,7 @@ export function CommentsSheet({
                 router.push("/connexion");
               }}
             >
-              <Text style={styles.loginText}>Connectez-vous pour commenter</Text>
+              <Text style={styles.loginText}><Tr>{"Connectez-vous pour commenter"}</Tr></Text>
             </Pressable>
           )}
         </View>

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BoostSheet } from "@/components/feed/BoostSheet";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +14,8 @@ import { api, ApiError, qs } from "@/lib/api";
 import { dateCourte, nombre } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** GET /api/client/videos — vidéos publiées par le voyageur connecté. */
 interface MaVideo {
@@ -63,17 +65,17 @@ export default function MesVideosScreen() {
   const retirer = useMutation({
     mutationFn: (id: string) => api(`/api/client/videos${qs({ videoId: id })}`, { method: "DELETE" }),
     onSuccess: rafraichir,
-    onError: (e) => Alert.alert("Retrait impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Retrait impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   const republier = useMutation({
     mutationFn: (id: string) => api("/api/client/videos", { method: "PATCH", body: { videoId: id, action: "restore" } }),
     onSuccess: rafraichir,
-    onError: (e) => Alert.alert("Republication impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Republication impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   const confirmerRetrait = (v: MaVideo) =>
-    Alert.alert("Retirer cette vidéo ?", "Elle ne sera plus visible dans le feed. Vous pourrez la republier ensuite.", [
+    alerte("Retirer cette vidéo ?", "Elle ne sera plus visible dans le feed. Vous pourrez la republier ensuite.", [
       { text: "Annuler", style: "cancel" },
       { text: "Retirer", style: "destructive", onPress: () => retirer.mutate(v.id) },
     ]);
@@ -101,7 +103,7 @@ export default function MesVideosScreen() {
         {videos.isError ? (
           <Message icon="error-outline" title="Vidéos indisponibles" actionLabel="Réessayer" onAction={() => videos.refetch()} />
         ) : liste.length === 0 ? (
-          <Text style={styles.vide}>Vous n’avez encore publié aucune vidéo.</Text>
+          <Text style={styles.vide}><Tr>{"Vous n’avez encore publié aucune vidéo."}</Tr></Text>
         ) : (
           liste.map((v) => {
             const statut = STATUTS[v.status] ?? { label: v.status, color: colors.white60 };
@@ -120,7 +122,7 @@ export default function MesVideosScreen() {
                   <Text style={styles.meta}>{dateCourte(v.createdAt)}</Text>
                   <View style={styles.badges}>
                     <Text style={[styles.badge, { color: statut.color, borderColor: statut.color }]}>{statut.label}</Text>
-                    {v.isBoosted ? <Text style={[styles.badge, { color: colors.amber, borderColor: colors.amber }]}>Boostée</Text> : null}
+                    {v.isBoosted ? <Text style={[styles.badge, { color: colors.amber, borderColor: colors.amber }]}><Tr>{"Boostée"}</Tr></Text> : null}
                   </View>
                   <View style={styles.stats}>
                     <Stat icon="visibility" valeur={v.viewsCount} />
@@ -164,7 +166,7 @@ function Action({ icon, label, onPress, disabled, danger = false }: { icon: Icon
   return (
     <Pressable onPress={onPress} disabled={disabled} style={[styles.action, disabled && { opacity: 0.4 }]} accessibilityRole="button">
       <Icon name={icon} size={16} color={couleur} />
-      <Text style={[styles.actionTexte, { color: couleur }]}>{label}</Text>
+      <Text style={[styles.actionTexte, { color: couleur }]}><Tr>{label}</Tr></Text>
     </Pressable>
   );
 }

@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { fcfa } from "@/lib/format";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /** Réponse de POST /api/ai/traveler-search (recherche dans le catalogue réel). */
 interface HotelPropose {
@@ -190,7 +191,7 @@ function CarteHotel({ h }: { h: HotelPropose }) {
     <Pressable onPress={() => router.push(`/hotels/${h.id}`)} style={styles.carte}>
       <View style={styles.carteImg}>
         {image ? <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="hotel" size={32} color={colors.white20} />}
-        {h.isPrestige ? <Text style={styles.prestige}>PRESTIGE</Text> : null}
+        {h.isPrestige ? <Text style={styles.prestige}><Tr>{"PRESTIGE"}</Tr></Text> : null}
       </View>
       <View style={{ padding: 12, gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -202,7 +203,7 @@ function CarteHotel({ h }: { h: HotelPropose }) {
           {h.matchingRoom.type} · {h.matchingRoom.capacite} pers.
         </Text>
         <Text style={styles.cartePrix}>
-          {fcfa(h.matchingRoom.totalNuitAvecFrais)} <Text style={styles.carteNuit}>/ nuit, frais inclus</Text>
+          {fcfa(h.matchingRoom.totalNuitAvecFrais)} <Text style={styles.carteNuit}><Tr>{"/ nuit, frais inclus"}</Tr></Text>
         </Text>
         <Button
           label="Réserver cette chambre"

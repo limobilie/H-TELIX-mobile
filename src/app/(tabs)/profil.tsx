@@ -1,19 +1,21 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Loading, Message } from "@/components/ui/States";
 import { useClientProfile, useClientStays } from "@/hooks/queries";
-import { API_URL } from "@/lib/config";
+import { useNouveauxCadeaux } from "@/hooks/useNouveauxCadeaux";
 import { dateCourte, fcfa, nombre } from "@/lib/format";
 import type { SejourTimeline } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
+import { accueilPro } from "@/lib/espaces";
 
-// Rôles dont l'espace de travail reste sur le web pour l'instant.
+// Rôles qui ont un espace professionnel (écran /pro, voir lib/espaces.ts).
 const ROLES_PRO = ["hotel_admin", "hotel_staff", "superadmin", "super_admin", "comptable", "commercial", "responsable_commercial", "partenaire"];
 
 const STATUTS: Record<string, { label: string; color: string }> = {
@@ -35,16 +37,22 @@ export default function ProfilScreen() {
   const { session, role, signOut } = useAuth();
   const profil = useClientProfile();
   const sejours = useClientStays();
+  const cadeaux = useNouveauxCadeaux();
 
   if (!session) {
     return (
-      <Message
-        icon="person"
-        title="Mon profil"
-        text="Connectez-vous pour retrouver votre carnet de voyage, vos séjours et vos points."
-        actionLabel="Se connecter"
-        onAction={() => router.push("/connexion")}
-      />
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <Message
+          icon="person"
+          title="Mon profil"
+          text="Connectez-vous pour retrouver votre carnet de voyage, vos séjours et vos points."
+          actionLabel="Se connecter"
+          onAction={() => router.push("/connexion")}
+        />
+        <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + TAB_BAR_HEIGHT + 24 }}>
+          <Button label="À propos d'OTELIX" icon="info-outline" variant="secondary" onPress={() => router.push("/a-propos")} />
+        </View>
+      </View>
     );
   }
   if (profil.isLoading) return <Loading />;
@@ -54,7 +62,7 @@ export default function ProfilScreen() {
   const estPro = role ? ROLES_PRO.includes(role) : false;
 
   const deconnexion = () =>
-    Alert.alert("Se déconnecter ?", undefined, [
+    alerte("Se déconnecter ?", undefined, [
       { text: "Annuler", style: "cancel" },
       { text: "Se déconnecter", style: "destructive", onPress: () => signOut() },
     ]);
@@ -98,22 +106,20 @@ export default function ProfilScreen() {
       ) : null}
 
       {estPro ? (
-        <View style={styles.pro}>
-          <Icon name="info" size={18} color={colors.hospitalityGold} />
-          <Text style={styles.proText}>Votre espace professionnel est disponible sur otelix.ci.</Text>
-          <Pressable onPress={() => WebBrowser.openBrowserAsync(API_URL)}>
-            <Text style={styles.proLink}>Ouvrir</Text>
-          </Pressable>
-        </View>
+        <Pressable style={styles.pro} onPress={() => router.push((accueilPro(role) ?? "/pro") as never)} accessibilityRole="button">
+          <Icon name="work-outline" size={18} color={colors.hospitalityGold} />
+          <Text style={styles.proText}><Tr>{"Mon espace professionnel"}</Tr></Text>
+          <Text style={styles.proLink}><Tr>{"Ouvrir"}</Tr></Text>
+        </Pressable>
       ) : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Carnet de voyage</Text>
+        <Text style={styles.sectionTitle}><Tr>{"Carnet de voyage"}</Tr></Text>
         {sejours.isLoading ? (
-          <Text style={styles.muted}>Chargement…</Text>
+          <Text style={styles.muted}><Tr>{"Chargement…"}</Tr></Text>
         ) : (sejours.data?.sejours.length ?? 0) === 0 ? (
           <View style={styles.vide}>
-            <Text style={styles.muted}>Aucun séjour pour le moment.</Text>
+            <Text style={styles.muted}><Tr>{"Aucun séjour pour le moment."}</Tr></Text>
             <Button label="Trouver un hôtel" icon="arrow-forward" onPress={() => router.push("/hotels")} />
           </View>
         ) : (
@@ -125,7 +131,7 @@ export default function ProfilScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Mon séjour</Text>
+        <Text style={styles.sectionTitle}><Tr>{"Mon séjour"}</Tr></Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Button label="Pass séjour" icon="key" variant="secondary" onPress={() => router.push("/sejour")} style={{ flex: 1 }} />
           <Button label="Room service" icon="room-service" variant="secondary" onPress={() => router.push("/room-service")} style={{ flex: 1 }} />
@@ -136,9 +142,9 @@ export default function ProfilScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Mon compte</Text>
+        <Text style={styles.sectionTitle}><Tr>{"Mon compte"}</Tr></Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button label="Cadeaux" icon="redeem" variant="secondary" onPress={() => router.push("/cadeaux")} style={{ flex: 1 }} />
+          <Button label={cadeaux.total > 0 ? `Cadeaux (${cadeaux.total})` : "Cadeaux"} icon="redeem" variant="secondary" onPress={() => router.push("/cadeaux")} style={{ flex: 1 }} />
           <Button label="Statistiques" icon="insights" variant="secondary" onPress={() => router.push("/depenses")} style={{ flex: 1 }} />
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>
@@ -149,6 +155,7 @@ export default function ProfilScreen() {
         <Button label="Boutique STORIZ Mode" icon="shopping-bag" variant="secondary" onPress={() => router.push("/boutique")} />
         <Button label="Mes publications" icon="video-library" variant="secondary" onPress={() => router.push("/mes-videos")} />
         <Button label="Paramètres et compte" icon="settings" variant="secondary" onPress={() => router.push("/compte")} />
+        <Button label="À propos d'OTELIX" icon="info-outline" variant="secondary" onPress={() => router.push("/a-propos")} />
       </View>
 
       <View style={styles.section}>
@@ -166,7 +173,7 @@ function Stat({ valeur, label }: { valeur: string; label: string }) {
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{valeur}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statLabel}><Tr>{label}</Tr></Text>
     </View>
   );
 }

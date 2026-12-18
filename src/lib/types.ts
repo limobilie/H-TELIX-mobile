@@ -102,6 +102,9 @@ export interface HotelDetail {
   ville: string;
   quartier: string | null;
   adresse: string | null;
+  /** Coordonnées GPS saisies par l'hôtel (itinéraire), sinon null. */
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   telephone: string | null;
   email: string | null;
   type_etablissement: string | null;
@@ -163,6 +166,10 @@ export interface ClientNotification {
   hotel_id: string | null;
   reservation_id: string | null;
   sender_nom: string | null;
+  /** Invitation de séjour (guest_reservation) : en_attente, accepte, refuse. */
+  statut?: string | null;
+  /** lien (chemin du site), video_id, live_id, follower_id… selon le type. */
+  metadata?: Record<string, unknown> | null;
 }
 
 /** web/lib/hooks/queries/useTravelerPublicProfile.ts (GET /api/traveler/[id]). */

@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DemandeHotelSheet, type GenreDemande } from "@/components/sejour/DemandeHotelSheet";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
 import { Icon } from "@/components/ui/Icon";
@@ -12,9 +13,11 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Loading, Message } from "@/components/ui/States";
 import { api, ApiError } from "@/lib/api";
 import { API_URL } from "@/lib/config";
-import { fcfa } from "@/lib/format";
+import { fcfa, dateHeure } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** Formes de web/lib/hooks/queries/useRoomService.ts. */
 interface MenuItem {
@@ -76,6 +79,7 @@ export default function RoomServiceScreen() {
   const [instructions, setInstructions] = useState("");
   const [lieu, setLieu] = useState<"chambre" | "restaurant">("chambre");
   const [reglement, setReglement] = useState<"chambre" | "direct">("chambre");
+  const [demande, setDemande] = useState<GenreDemande | null>(null);
 
   const donnees = useQuery({
     queryKey: ["room-service"],
@@ -103,10 +107,10 @@ export default function RoomServiceScreen() {
       setInstructions("");
       setCommande(false);
       setCategorie("orders");
-      Alert.alert("Commande transmise", lieu === "restaurant" ? "Elle vous sera servie au restaurant." : "Votre commande est transmise à la cuisine.");
+      alerte("Commande transmise", lieu === "restaurant" ? "Elle vous sera servie au restaurant." : "Votre commande est transmise à la cuisine.");
       queryClient.invalidateQueries({ queryKey: ["room-service"] });
     },
-    onError: (e) => Alert.alert("Commande non envoyée", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Commande non envoyée", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   if (!session) {
@@ -147,6 +151,11 @@ export default function RoomServiceScreen() {
         {d.stay.hotelNom}
         {d.stay.chambreNumero ? ` · Chambre ${d.stay.chambreNumero}` : ""}
       </Text>
+      <View style={styles.demandes}>
+        <Button label="Signaler un problème" icon="build" variant="secondary" onPress={() => setDemande("probleme")} style={{ flex: 1 }} />
+        <Button label="Services" icon="room-service" variant="secondary" onPress={() => setDemande("service")} style={{ flex: 1 }} />
+      </View>
+      <DemandeHotelSheet genre={demande} reservationId={d.stay.reservationId} onClose={() => setDemande(null)} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats} style={{ flexGrow: 0 }}>
         {CATEGORIES.map((c) => (
           <Pressable key={c.id} onPress={() => setCategorie(c.id)} style={[styles.cat, categorie === c.id && styles.catActif]}>
@@ -160,7 +169,7 @@ export default function RoomServiceScreen() {
           data={d.orders}
           keyExtractor={(o) => o.id}
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 100 }}
-          ListEmptyComponent={<Text style={styles.vide}>Aucune commande pour le moment.</Text>}
+          ListEmptyComponent={<Text style={styles.vide}><Tr>{"Aucune commande pour le moment."}</Tr></Text>}
           renderItem={({ item }) => (
             <View style={styles.commande}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -169,8 +178,8 @@ export default function RoomServiceScreen() {
               </View>
               <Text style={styles.muted}>{(item.items ?? []).map((i) => `${i.quantite}× ${i.nom}`).join(", ")}</Text>
               <Text style={styles.muted}>
-                {new Date(item.created_at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                {item.lieu_service === "restaurant" ? " · au restaurant" : ""}
+                {dateHeure(item.created_at)}
+                {item.lieu_service === "restaurant" ? <Tr>{" · au restaurant"}</Tr> : ""}
               </Text>
             </View>
           )}
@@ -180,7 +189,7 @@ export default function RoomServiceScreen() {
           data={menu}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 100 }}
-          ListEmptyComponent={<Text style={styles.vide}>L’établissement n’a pas encore publié de menu.</Text>}
+          ListEmptyComponent={<Text style={styles.vide}><Tr>{"L’établissement n’a pas encore publié de menu."}</Tr></Text>}
           renderItem={({ item }) => (
             <View style={styles.plat}>
               <Image source={{ uri: photo(item.photo_url) }} style={styles.platImg} contentFit="cover" />
@@ -228,12 +237,12 @@ export default function RoomServiceScreen() {
         })}
         {d.stay.restaurantDisponible ? (
           <>
-            <Text style={styles.label}>OÙ SOUHAITEZ-VOUS ÊTRE SERVI ?</Text>
+            <Text style={styles.label}><Tr>{"OÙ SOUHAITEZ-VOUS ÊTRE SERVI ?"}</Tr></Text>
             <Choice icon="bed" label="En chambre" selected={lieu === "chambre"} onPress={() => setLieu("chambre")} />
             <Choice icon="restaurant" label="Au restaurant" selected={lieu === "restaurant"} onPress={() => setLieu("restaurant")} />
           </>
         ) : null}
-        <Text style={styles.label}>MODE DE RÈGLEMENT</Text>
+        <Text style={styles.label}><Tr>{"MODE DE RÈGLEMENT"}</Tr></Text>
         <Choice label="📝 Sur la note" detail="Au check-out" selected={reglement === "chambre"} onPress={() => setReglement("chambre")} />
         <Choice
           label="💵 Wave / Espèces"
@@ -257,6 +266,7 @@ export default function RoomServiceScreen() {
 }
 
 const styles = StyleSheet.create({
+  demandes: { flexDirection: "row", gap: 10, paddingHorizontal: 16, marginBottom: 8 },
   page: { flex: 1, backgroundColor: colors.background },
   sousTitre: { color: colors.white60, fontFamily: fonts.inter, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 },
   cats: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },

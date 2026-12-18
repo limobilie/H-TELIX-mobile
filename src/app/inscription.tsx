@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { API_URL } from "@/lib/config";
+import { codeParrainageValide } from "@/lib/liens";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * Inscription voyageur — mêmes champs et mêmes règles que
@@ -22,7 +24,9 @@ export default function InscriptionScreen() {
   const [email, setEmail] = useState("");
   const [telephone, setTelephone] = useState("");
   const [motdepasse, setMotdepasse] = useState("");
-  const [parrainage, setParrainage] = useState("");
+  // Lien d'invitation /r/<code> : code de parrainage prérempli.
+  const { ref } = useLocalSearchParams<{ ref?: string }>();
+  const [parrainage, setParrainage] = useState(() => codeParrainageValide(ref) ?? "");
   const [cgu, setCgu] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +78,8 @@ export default function InscriptionScreen() {
         <Pressable onPress={() => router.back()} style={{ alignSelf: "flex-start" }} accessibilityLabel="Fermer" hitSlop={10}>
           <Icon name="close" size={24} />
         </Pressable>
-        <Text style={styles.title}>Créer un compte</Text>
-        <Text style={styles.subtitle}>Réservez, suivez vos hôtels préférés et cumulez des points.</Text>
+        <Text style={styles.title}><Tr>{"Créer un compte"}</Tr></Text>
+        <Text style={styles.subtitle}><Tr>{"Réservez, suivez vos hôtels préférés et cumulez des points."}</Tr></Text>
 
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -95,12 +99,10 @@ export default function InscriptionScreen() {
           <Text style={[styles.muted, { flex: 1 }]}>
             J’accepte les{" "}
             <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/contrat-client`)}>
-              conditions générales
-            </Text>{" "}
+              <Tr>{"conditions générales"}</Tr></Text>{" "}
             et la{" "}
             <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/confidentialite`)}>
-              politique de confidentialité
-            </Text>
+              <Tr>{"politique de confidentialité"}</Tr></Text>
             .
           </Text>
         </Pressable>
@@ -109,9 +111,9 @@ export default function InscriptionScreen() {
         <Button label="Créer mon compte" onPress={valider} loading={loading} />
 
         <View style={styles.footer}>
-          <Text style={styles.muted}>Déjà inscrit ?</Text>
+          <Text style={styles.muted}><Tr>{"Déjà inscrit ?"}</Tr></Text>
           <Pressable onPress={() => router.replace("/connexion")}>
-            <Text style={styles.linkStrong}>Se connecter</Text>
+            <Text style={styles.linkStrong}><Tr>{"Se connecter"}</Tr></Text>
           </Pressable>
         </View>
       </ScrollView>

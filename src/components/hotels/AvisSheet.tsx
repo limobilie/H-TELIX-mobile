@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { api, ApiError } from "@/lib/api";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 const CRITERES = [
   { cle: "rating_proprete", label: "Propreté" },
@@ -64,7 +66,7 @@ export function AvisSheet({
       queryClient.invalidateQueries({ queryKey: ["avis-eligible", hotelId] });
       queryClient.invalidateQueries({ queryKey: ["client", "reviews"] });
       onClose();
-      Alert.alert("Merci !", "Votre avis a été publié.");
+      alerte("Merci !", "Votre avis a été publié.");
     },
     onError: (e) => setErreur(e instanceof ApiError ? e.message : "Envoi impossible. Réessayez."),
   });
@@ -78,7 +80,7 @@ export function AvisSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Donner mon avis" subtitle={hotelNom} icon="rate-review">
-      <Text style={styles.label}>Note globale</Text>
+      <Text style={styles.label}><Tr>{"Note globale"}</Tr></Text>
       <Etoiles valeur={note} onChange={setNote} taille={34} />
       {CRITERES.map((c) => (
         <View key={c.cle} style={styles.critere}>

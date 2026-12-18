@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/ui/Icon";
 import { api } from "@/lib/api";
-import { capitaliser } from "@/lib/format";
+import { capitaliser, moisAnnee } from "@/lib/format";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 interface PalmHotel {
   hotel_id: string;
@@ -32,7 +33,7 @@ const BLEU = "#4361EE";
 function libelleMois(periode: string): string {
   const [a, m] = periode.split("-").map(Number);
   if (!a || !m) return periode;
-  return capitaliser(new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
+  return capitaliser(moisAnnee(new Date(a, m - 1, 1)));
 }
 
 /**
@@ -84,11 +85,11 @@ export function PalmaresPopup() {
 
           <View style={styles.badge}>
             <Text style={{ fontSize: 13 }}>🏆</Text>
-            <Text style={styles.badgeText}>PALMARÈS OTELIX</Text>
+            <Text style={styles.badgeText}><Tr>{"PALMARÈS OTELIX"}</Tr></Text>
           </View>
-          <Text style={styles.titre}>Les meilleurs du mois</Text>
+          <Text style={styles.titre}><Tr>{"Les meilleurs du mois"}</Tr></Text>
           <Text style={styles.periode}>{libelleMois(palmares.periode_mois)}</Text>
-          <Text style={styles.intro}>Chaque mois, OTELIX met en avant les hôtels les mieux réservés par nos clients.</Text>
+          <Text style={styles.intro}><Tr>{"Chaque mois, OTELIX met en avant les hôtels les mieux réservés par nos clients."}</Tr></Text>
 
           <View style={styles.separateur} />
 
@@ -102,7 +103,7 @@ export function PalmaresPopup() {
           </View>
 
           <Pressable onPress={() => setVisible(false)} style={styles.continuer} accessibilityRole="button">
-            <Text style={styles.continuerText}>Continuer ma recherche</Text>
+            <Text style={styles.continuerText}><Tr>{"Continuer ma recherche"}</Tr></Text>
           </Pressable>
         </Pressable>
       </Pressable>

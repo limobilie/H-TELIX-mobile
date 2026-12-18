@@ -28,8 +28,10 @@ import { ouvrirPaiement, type IssuePaiement } from "@/lib/paiement";
 import { prixClientReservation } from "@/lib/pricing";
 import type { HotelRoom } from "@/lib/types";
 import { FCFA_PAR_POINT, MIN_POINTS } from "@/lib/points";
+import { SuggestionsExchange } from "@/components/reservation/SuggestionsExchange";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 // Moyens proposés par le web (ReservationPaymentSection) ; la carte bancaire
 // y est affichée « bientôt » (Jèko ne prend pas les cartes).
@@ -59,7 +61,7 @@ type Resultat = IssuePaiement;
  */
 export default function ReservationScreen() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ hotel: string; room?: string }>();
+  const params = useLocalSearchParams<{ hotel: string; room?: string; checkin?: string; checkout?: string }>();
   const { session } = useAuth();
   const { data: hotel, isLoading } = useHotelDetail(params.hotel);
   const { data: modeVersement } = useHotelModeVersement(hotel?.id);
@@ -78,8 +80,14 @@ export default function ReservationScreen() {
   const [modeVoulu, setModeVoulu] = useState<Mode>("nuitee");
   const [dureeHeures, setDureeHeures] = useState(2);
   const [dureeMois, setDureeMois] = useState(1);
-  const [checkin, setCheckin] = useState(isoJour(0));
-  const [checkoutNuitee, setCheckoutNuitee] = useState(isoJour(1));
+  // Dates reprises d'une suggestion OTELIX Exchange (sinon aujourd'hui → demain).
+  const dateParam = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= isoJour(0) ? v : null);
+  const [checkin, setCheckin] = useState(() => dateParam(params.checkin) ?? isoJour(0));
+  const [checkoutNuitee, setCheckoutNuitee] = useState(() => {
+    const a = dateParam(params.checkin) ?? isoJour(0);
+    const d = dateParam(params.checkout);
+    return d && d > a ? d : ajouterJours(a, 1);
+  });
   const [heure, setHeure] = useState("");
   const [guests, setGuests] = useState(1);
   const [prenom, setPrenom] = useState("");
@@ -296,7 +304,7 @@ export default function ReservationScreen() {
 
           <Section titre={panier ? `Chambres (${choisies.length})` : "Chambre"}>
             {mode === "nuitee" && chambres.length > 1 ? (
-              <Text style={styles.muted}>Touchez plusieurs chambres pour les réserver ensemble.</Text>
+              <Text style={styles.muted}><Tr>{"Touchez plusieurs chambres pour les réserver ensemble."}</Tr></Text>
             ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
               {chambres.map((c) => {
@@ -349,7 +357,7 @@ export default function ReservationScreen() {
               </>
             )}
             <Stepper label="Voyageurs" valeur={String(guests)} onMoins={() => setGuests((g) => Math.max(1, g - 1))} onPlus={() => setGuests((g) => Math.min(capacite, g + 1))} />
-            <Text style={styles.label}>Heure d’arrivée prévue *</Text>
+            <Text style={styles.label}><Tr>{"Heure d’arrivée prévue *"}</Tr></Text>
             <View style={styles.wrap}>
               {HEURES.map((h) => (
                 <Puce key={h} label={h} actif={heure === h} onPress={() => setHeure(h)} />
@@ -376,6 +384,9 @@ export default function ReservationScreen() {
                 </>
               ) : null}
             </View>
+            {disponible === false && !verifDispo && hotel ? (
+              <SuggestionsExchange hotelId={hotel.id} roomId={chambre?.id} checkin={checkin} checkout={checkout} />
+            ) : null}
           </Section>
 
           <Section titre="Vos coordonnées">
@@ -395,7 +406,7 @@ export default function ReservationScreen() {
             <Pressable onPress={() => setUtiliserPoints((v) => !v)} style={styles.points}>
               <Icon name="stars" size={22} color={colors.hospitalityGold} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.pointsTitre}>Utiliser mes points OTELIX Bonus</Text>
+                <Text style={styles.pointsTitre}><Tr>{"Utiliser mes points OTELIX Bonus"}</Tr></Text>
                 <Text style={styles.muted}>
                   Solde : {nombre(solde)} pts · 1 pt = 0,5 FCFA{points > 0 ? ` · ${nombre(points)} pts utilisés` : ""}
                 </Text>
@@ -406,7 +417,7 @@ export default function ReservationScreen() {
 
           {totalNet > 0 ? (
             <Section titre="Paiement">
-              <Text style={styles.muted}>Paiement sécurisé via la plateforme. Choisissez votre mode de règlement (Mobile Money ou Djamo).</Text>
+              <Text style={styles.muted}><Tr>{"Paiement sécurisé via la plateforme. Choisissez votre mode de règlement (Mobile Money ou Djamo)."}</Tr></Text>
               <View style={styles.moyens}>
                 {MOYENS.map((m) => (
                   <Pressable key={m.value} onPress={() => setMoyen(m.value)} style={[styles.moyen, moyen === m.value && styles.moyenActif]}>
@@ -416,7 +427,7 @@ export default function ReservationScreen() {
                 ))}
                 <View style={[styles.moyen, { opacity: 0.4 }]}>
                   <Icon name="credit-card" size={24} />
-                  <Text style={styles.moyenText}>Carte bancaire · bientôt</Text>
+                  <Text style={styles.moyenText}><Tr>{"Carte bancaire · bientôt"}</Tr></Text>
                 </View>
               </View>
             </Section>
@@ -435,8 +446,7 @@ export default function ReservationScreen() {
             <Text style={[styles.muted, { flex: 1 }]}>
               J’accepte les{" "}
               <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/contrat-client`)}>
-                conditions générales
-              </Text>
+                <Tr>{"conditions générales"}</Tr></Text>
               .
             </Text>
           </Pressable>
@@ -453,7 +463,7 @@ export default function ReservationScreen() {
 function Puce({ label, actif, onPress }: { label: string; actif: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[styles.chip, actif && styles.chipActif]} accessibilityState={{ selected: actif }}>
-      <Text style={[styles.chipText, actif && { color: colors.white }]}>{label}</Text>
+      <Text style={[styles.chipText, actif && { color: colors.white }]}><Tr>{label}</Tr></Text>
     </Pressable>
   );
 }
@@ -478,7 +488,7 @@ function ResultatPaiement({ resultat, hotelNom }: { resultat: Resultat; hotelNom
 function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 10 }}>
-      <Text style={styles.sectionTitre}>{titre}</Text>
+      <Text style={styles.sectionTitre}><Tr>{titre}</Tr></Text>
       {children}
     </View>
   );
@@ -487,7 +497,7 @@ function Section({ titre, children }: { titre: string; children: React.ReactNode
 function Stepper({ label, valeur, onMoins, onPlus }: { label: string; valeur: string; onMoins: () => void; onPlus: () => void }) {
   return (
     <View style={styles.stepper}>
-      <Text style={styles.stepperLabel}>{label}</Text>
+      <Text style={styles.stepperLabel}><Tr>{label}</Tr></Text>
       <Pressable onPress={onMoins} style={styles.stepBtn} accessibilityLabel={`${label} : moins`} hitSlop={6}>
         <Text style={styles.stepBtnText}>−</Text>
       </Pressable>
@@ -518,7 +528,7 @@ function Champ({
 }) {
   return (
     <View style={[{ gap: 6 }, style]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}><Tr>{label}</Tr></Text>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -536,7 +546,7 @@ function Champ({
 function Ligne({ label, valeur, fort }: { label: string; valeur: string; fort?: boolean }) {
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-      <Text style={fort ? styles.totalLabel : styles.muted}>{label}</Text>
+      <Text style={fort ? styles.totalLabel : styles.muted}><Tr>{label}</Tr></Text>
       <Text style={fort ? styles.total : styles.valeur}>{valeur}</Text>
     </View>
   );

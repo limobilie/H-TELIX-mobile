@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 
@@ -21,9 +22,10 @@ export function Sheet({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { T, Tauto } = useT();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={T("Fermer")} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.wrap}>
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.handle} />
@@ -34,10 +36,10 @@ export function Sheet({
               </View>
             ) : null}
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{title}</Text>
-              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+              <Text style={styles.title}>{Tauto(title)}</Text>
+              {subtitle ? <Text style={styles.subtitle}>{Tauto(subtitle)}</Text> : null}
             </View>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fermer" style={styles.close}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={T("Fermer")} style={styles.close}>
               <Icon name="close" size={20} />
             </Pressable>
           </View>

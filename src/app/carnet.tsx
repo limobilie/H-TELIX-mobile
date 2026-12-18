@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvisSheet } from "@/components/hotels/AvisSheet";
+import { ReservationsAnnulables } from "@/components/reservation/ReservationsAnnulables";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -14,6 +15,7 @@ import { capitaliser, dateCourte, fcfa } from "@/lib/format";
 import type { SejourTimeline } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 type Filtre = "all" | "upcoming" | "past" | "reviews";
 
@@ -102,7 +104,9 @@ export default function CarnetScreen() {
           />
         }
       >
-        <Text style={styles.sub}>Vos séjours hôteliers, réservations en direct et avis.</Text>
+        <Text style={styles.sub}><Tr>{"Vos séjours hôteliers, réservations en direct et avis."}</Tr></Text>
+
+        <ReservationsAnnulables />
 
         <View style={styles.tuiles}>
           <Tuile icon="event" valeur={aVenir.length} label="À venir" />
@@ -137,7 +141,7 @@ export default function CarnetScreen() {
         ) : liste.length === 0 ? (
           <View style={styles.vide}>
             <Icon name="luggage" size={42} color={colors.white20} />
-            <Text style={styles.videTitre}>Aucun séjour trouvé</Text>
+            <Text style={styles.videTitre}><Tr>{"Aucun séjour trouvé"}</Tr></Text>
             <Button label="Explorer les hôtels" icon="arrow-forward" onPress={() => router.push("/hotels")} />
           </View>
         ) : (
@@ -160,7 +164,7 @@ function Tuile({ icon, valeur, label, accent = false }: { icon: IconName; valeur
     <View style={[styles.tuile, accent && { borderColor: "rgba(229,0,10,0.4)" }]}>
       <Icon name={icon} size={18} color={accent ? colors.otelixRed : colors.white60} />
       <Text style={styles.tuileValeur}>{valeur}</Text>
-      <Text style={styles.tuileLabel}>{label}</Text>
+      <Text style={styles.tuileLabel}><Tr>{label}</Tr></Text>
     </View>
   );
 }
@@ -190,18 +194,18 @@ function CarteSejour({ s, evalue, onRecu, onAvis }: { s: SejourTimeline; evalue:
       <View style={styles.actions}>
         <Pressable onPress={onRecu} style={styles.action} accessibilityRole="button">
           <Icon name="receipt-long" size={16} color={colors.white70} />
-          <Text style={styles.actionText}>Reçu de séjour</Text>
+          <Text style={styles.actionText}><Tr>{"Reçu de séjour"}</Tr></Text>
         </Pressable>
         {estPasse(s) ? (
           evalue ? (
             <View style={styles.action}>
               <Icon name="check-circle" size={16} color={colors.success} />
-              <Text style={[styles.actionText, { color: colors.success }]}>Avis déposé</Text>
+              <Text style={[styles.actionText, { color: colors.success }]}><Tr>{"Avis déposé"}</Tr></Text>
             </View>
           ) : s.hotelId ? (
             <Pressable onPress={onAvis} style={[styles.action, styles.actionAvis]} accessibilityRole="button">
               <Icon name="rate-review" size={16} color={colors.white} />
-              <Text style={[styles.actionText, { color: colors.white }]}>Laisser un avis</Text>
+              <Text style={[styles.actionText, { color: colors.white }]}><Tr>{"Laisser un avis"}</Tr></Text>
             </Pressable>
           ) : null
         ) : null}
@@ -239,7 +243,7 @@ function RecuSheet({ sejour: s, onClose }: { sejour: SejourTimeline | null; onCl
           </View>
         ))}
         <View style={[styles.recuLigne, styles.recuTotal]}>
-          <Text style={styles.recuTotalCle}>Montant total</Text>
+          <Text style={styles.recuTotalCle}><Tr>{"Montant total"}</Tr></Text>
           <Text style={styles.recuTotalVal}>{total}</Text>
         </View>
       </View>

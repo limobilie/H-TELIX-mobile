@@ -3,8 +3,9 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PhotosVisage, type PhotosVisageValeur } from "@/components/arrivee/PhotosVisage";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
@@ -15,6 +16,8 @@ import { Loading, Message } from "@/components/ui/States";
 import { api, ApiError, apiEnvoyerImage, qs } from "@/lib/api";
 import { capitaliser, dateCourte } from "@/lib/format";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** GET /api/checkin-client?res=… (accès : voyageur propriétaire de la réservation). */
 interface Dossier {
@@ -24,7 +27,7 @@ interface Dossier {
     prenom: string;
     telephone: string | null;
     email: string | null;
-    preferences?: { cni_numero?: string; cni_expiration?: string; cni_nationalite?: string; cni_photo_recto?: string; cni_photo_verso?: string };
+    preferences?: { cni_numero?: string; cni_expiration?: string; cni_nationalite?: string; cni_photo_recto?: string; cni_photo_verso?: string; face_photo_front?: string; face_photo_left?: string; face_photo_right?: string };
   } | null;
   hotel: { id: string; nom: string; logo_url: string | null; ville: string } | null;
   chambre: { numero: string; type: string } | null;
@@ -100,6 +103,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
   const [nationalite, setNationalite] = useState(pref.cni_nationalite ?? "Ivoirienne");
   const [photos, setPhotos] = useState<Record<Face, string | null>>({ recto: pref.cni_photo_recto ?? null, verso: pref.cni_photo_verso ?? null });
   const [envoiPhoto, setEnvoiPhoto] = useState<Face | null>(null);
+  const [visage, setVisage] = useState<PhotosVisageValeur>({ front: pref.face_photo_front ?? null, left: pref.face_photo_left ?? null, right: pref.face_photo_right ?? null });
   const [choixPays, setChoixPays] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
@@ -107,7 +111,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
   const prendrePhoto = async (face: Face, camera: boolean) => {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("Autorisation requise", camera ? "Autorisez l’appareil photo pour photographier votre pièce." : "Autorisez l’accès à vos photos.");
+      alerte("Autorisation requise", camera ? "Autorisez l’appareil photo pour photographier votre pièce." : "Autorisez l’accès à vos photos.");
       return;
     }
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.8, allowsEditing: true };
@@ -121,14 +125,14 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
       });
       if (res.url) setPhotos((p) => ({ ...p, [face]: res.url! }));
     } catch (e) {
-      Alert.alert("Photo non envoyée", e instanceof ApiError ? e.message : "Réessayez dans un instant.");
+      alerte("Photo non envoyée", e instanceof ApiError ? e.message : "Réessayez dans un instant.");
     } finally {
       setEnvoiPhoto(null);
     }
   };
 
   const choisirSource = (face: Face) =>
-    Alert.alert(face === "recto" ? "Recto de la pièce" : "Verso de la pièce", undefined, [
+    alerte(face === "recto" ? "Recto de la pièce" : "Verso de la pièce", undefined, [
       { text: "Prendre une photo", onPress: () => prendrePhoto(face, true) },
       { text: "Choisir dans la galerie", onPress: () => prendrePhoto(face, false) },
       { text: "Annuler", style: "cancel" },
@@ -150,6 +154,9 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
           cni_nationalite: nationalite,
           cni_photo_recto: photos.recto,
           cni_photo_verso: photos.verso,
+          face_photo_front: visage.front,
+          face_photo_left: visage.left,
+          face_photo_right: visage.right,
         },
       }),
     onSuccess: () => {
@@ -174,7 +181,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
         <ScreenHeader title="Dossier d’arrivée" />
         <View style={styles.succes}>
           <Icon name="check-circle" size={60} color={colors.success} />
-          <Text style={styles.succesTitre}>Dossier envoyé</Text>
+          <Text style={styles.succesTitre}><Tr>{"Dossier envoyé"}</Tr></Text>
           <Text style={styles.texte}>
             {d.hotel?.nom ?? "L’établissement"} va vérifier vos informations. Vous serez prévenu dès que votre arrivée est validée.
           </Text>
@@ -201,19 +208,19 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
           </View>
         </View>
 
-        <Text style={styles.texte}>Gagnez du temps à la réception : envoyez votre identité avant votre arrivée. Ces informations sont transmises uniquement à l’établissement.</Text>
+        <Text style={styles.texte}><Tr>{"Gagnez du temps à la réception : envoyez votre identité avant votre arrivée. Ces informations sont transmises uniquement à l’établissement."}</Tr></Text>
 
-        <Text style={styles.section}>Identité</Text>
+        <Text style={styles.section}><Tr>{"Identité"}</Tr></Text>
         <Field label="Prénom" value={prenom} onChangeText={setPrenom} autoComplete="given-name" />
         <Field label="Nom" value={nom} onChangeText={setNom} autoComplete="family-name" />
         <Field label="Téléphone" value={telephone} onChangeText={setTelephone} keyboardType="phone-pad" autoComplete="tel" />
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
 
-        <Text style={styles.section}>Pièce d’identité</Text>
+        <Text style={styles.section}><Tr>{"Pièce d’identité"}</Tr></Text>
         <Field label="Numéro de la pièce" value={numero} onChangeText={setNumero} autoCapitalize="characters" autoCorrect={false} />
         <Field label="Date d’expiration (AAAA-MM-JJ)" value={expiration} onChangeText={setExpiration} placeholder="2030-12-31" keyboardType="numbers-and-punctuation" maxLength={10} />
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>Nationalité</Text>
+          <Text style={styles.label}><Tr>{"Nationalité"}</Tr></Text>
           <Pressable onPress={() => setChoixPays(true)} style={styles.select}>
             <Text style={styles.selectTexte}>{nationalite}</Text>
             <Icon name="expand-more" size={20} color={colors.white60} />
@@ -237,6 +244,10 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
             </Pressable>
           ))}
         </View>
+
+        <Text style={styles.section}><Tr>{"Photos du visage (facultatif)"}</Tr></Text>
+        <Text style={styles.muted}><Tr>{"Prises avec la caméra frontale, elles permettent à l’hôtel de vérifier votre identité plus vite à l’arrivée."}</Tr></Text>
+        <PhotosVisage hotelId={d.reservation.hotel_id} valeur={visage} onChange={setVisage} />
 
         {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
         <Button label="Envoyer mon dossier" icon="send" onPress={valider} loading={envoyer.isPending} disabled={envoiPhoto !== null} />

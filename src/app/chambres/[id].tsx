@@ -13,6 +13,7 @@ import { useHotelDetail } from "@/hooks/queries";
 import { capitaliser, nombre } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /** Colonnes publiques d'une chambre (même liste que web/app/hotels/[id]/chambres/[roomId]). */
 const CHAMBRE_COLS =
@@ -163,7 +164,7 @@ export default function ChambreScreen() {
 
           {c.features?.length ? (
             <View style={{ gap: 10 }}>
-              <Text style={styles.titre}>Équipements</Text>
+              <Text style={styles.titre}><Tr>{"Équipements"}</Tr></Text>
               <View style={styles.puces}>
                 {c.features.map((f) => (
                   <Text key={f} style={styles.equipement}>{capitaliser(f.replace(/_/g, " "))}</Text>
@@ -178,7 +179,7 @@ export default function ChambreScreen() {
         <View style={{ flex: 1 }}>
           {c.tarif_nuit ? (
             <>
-              <Text style={styles.barreLabel}>À partir de</Text>
+              <Text style={styles.barreLabel}><Tr>{"À partir de"}</Tr></Text>
               <Text style={styles.barrePrix}>{nombre(c.tarif_nuit)} FCFA</Text>
             </>
           ) : null}

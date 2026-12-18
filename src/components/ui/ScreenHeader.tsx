@@ -2,12 +2,14 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 import { Icon } from "./Icon";
 
 /** En-tête des écrans secondaires : retour + titre Syne. */
 export function ScreenHeader({ title, right, transparent = false }: { title?: string; right?: ReactNode; transparent?: boolean }) {
   const insets = useSafeAreaInsets();
+  const { T, Tauto } = useT();
   return (
     <View
       style={[
@@ -18,7 +20,7 @@ export function ScreenHeader({ title, right, transparent = false }: { title?: st
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Retour"
+        accessibilityLabel={T("Retour")}
         hitSlop={10}
         onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
         style={styles.round}
@@ -26,7 +28,7 @@ export function ScreenHeader({ title, right, transparent = false }: { title?: st
         <Icon name="arrow-back" size={22} />
       </Pressable>
       <Text numberOfLines={1} style={styles.title}>
-        {title ?? ""}
+        {Tauto(title)}
       </Text>
       <View style={styles.right}>{right}</View>
     </View>

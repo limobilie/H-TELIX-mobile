@@ -7,6 +7,7 @@ import { useLives } from "@/lib/lives";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts } from "@/theme";
 import { Icon } from "../ui/Icon";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * En-tête flottant du flux — port de web/components/layout/FeedHeader.tsx :
@@ -53,7 +54,7 @@ export function FeedHeader({ isMuted, onToggleMute }: { isMuted: boolean; onTogg
       {nbLives > 0 ? (
         <Pressable onPress={() => router.push("/lives")} style={styles.live} accessibilityLabel={`${nbLives} live${nbLives > 1 ? "s" : ""} en cours`}>
           <View style={styles.liveDot} />
-          <Text style={styles.liveTxt}>LIVE</Text>
+          <Text style={styles.liveTxt}><Tr>{"LIVE"}</Tr></Text>
         </Pressable>
       ) : null}
       <Pressable

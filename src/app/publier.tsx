@@ -3,7 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -14,6 +14,8 @@ import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** Catégories de web/components/studio/StudioPublishDrawer.tsx (+ hashtag dans la légende). */
 const CATEGORIES: { id: string; label: string; icon: IconName; tag: string }[] = [
@@ -74,11 +76,11 @@ export default function PublierScreen() {
     let r: ImagePicker.ImagePickerResult;
     if (source === "camera") {
       const p = await ImagePicker.requestCameraPermissionsAsync();
-      if (!p.granted) return Alert.alert("Autorisation requise", "Autorisez la caméra pour filmer une vidéo.");
+      if (!p.granted) return alerte("Autorisation requise", "Autorisez la caméra pour filmer une vidéo.");
       r = await ImagePicker.launchCameraAsync(options);
     } else {
       const p = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!p.granted) return Alert.alert("Autorisation requise", "Autorisez l’accès à vos vidéos pour en publier une.");
+      if (!p.granted) return alerte("Autorisation requise", "Autorisez l’accès à vos vidéos pour en publier une.");
       r = await ImagePicker.launchImageLibraryAsync(options);
     }
     const a = r.canceled ? null : r.assets[0];
@@ -149,7 +151,7 @@ export default function PublierScreen() {
       });
       queryClient.invalidateQueries({ queryKey: ["feed"] });
       queryClient.invalidateQueries({ queryKey: ["traveler"] });
-      Alert.alert("Vidéo publiée", "Votre vidéo est en ligne sur le flux OTELIX.");
+      alerte("Vidéo publiée", "Votre vidéo est en ligne sur le flux OTELIX.");
       router.back();
     } catch (e) {
       setErreur(e instanceof ApiError || e instanceof Error ? e.message : "Une erreur est survenue lors de la publication.");
@@ -190,7 +192,7 @@ export default function PublierScreen() {
             style={[styles.input, { minHeight: 90, textAlignVertical: "top", paddingTop: 12 }]}
           />
 
-          <Text style={styles.label}>CATÉGORIE</Text>
+          <Text style={styles.label}><Tr>{"CATÉGORIE"}</Tr></Text>
           <View style={styles.wrap}>
             {CATEGORIES.map((c) => {
               const actif = categorie === c.id;
@@ -205,7 +207,7 @@ export default function PublierScreen() {
 
           {hotels.length > 0 ? (
             <>
-              <Text style={styles.label}>ÉTABLISSEMENT (FACULTATIF)</Text>
+              <Text style={styles.label}><Tr>{"ÉTABLISSEMENT (FACULTATIF)"}</Tr></Text>
               <View style={styles.wrap}>
                 {hotels.map(([id, nom]) => {
                   const actif = hotelId === id;
@@ -241,7 +243,7 @@ function Source({ icon, label, onPress }: { icon: IconName; label: string; onPre
   return (
     <Pressable onPress={onPress} style={styles.source} accessibilityRole="button">
       <Icon name={icon} size={34} color={colors.mediaRed} />
-      <Text style={styles.sourceTxt}>{label}</Text>
+      <Text style={styles.sourceTxt}><Tr>{label}</Tr></Text>
     </Pressable>
   );
 }

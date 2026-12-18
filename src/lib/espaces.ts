@@ -1,0 +1,173 @@
+import type { IconName } from "@/components/ui/Icon";
+
+/**
+ * Espaces professionnels du site OTELIX accessibles depuis l'appli.
+ *
+ * Approche hybride : les modules marqués `ecran` ont un écran natif ; les
+ * autres s'ouvrent dans l'écran /web (WebView connectée avec la session de
+ * l'appli, voir web/app/api/auth/session-web). Les droits (formule Pro,
+ * options spa/restaurant…) restent vérifiés par le site, comme sur ordinateur.
+ */
+export type Module = {
+  libelle: string;
+  icone: IconName;
+  /** Page du site ouverte dans la WebView. */
+  chemin: string;
+  /** Écran natif de l'appli, s'il existe : prioritaire sur `chemin`. */
+  ecran?: string;
+  /** Verrouillé en formule gratuite (pro: true de NAV_ADMIN). */
+  pro?: true;
+  /** Verrouillé pendant la période d'essai (demo: true de NAV_ADMIN). */
+  demo?: true;
+  /** Masqué si l'établissement n'a pas ce service (requiresFeature). */
+  option?: "restaurant" | "spa";
+};
+
+export type PlanHotel = { plan: string | null; features: string[] };
+
+/**
+ * Même règle que la barre latérale du site (AdminSidebar) : module masqué
+ * sans le service coché, verrouillé selon la formule. Renvoie la raison du
+ * verrou, ou null si le module est accessible.
+ */
+export function etatModule(m: Module, p: PlanHotel | null | undefined): "masque" | string | null {
+  if (!p) return null;
+  if (m.option && !p.features.includes(m.option)) return "masque";
+  if (m.pro && p.plan === "gratuit") return "Disponible à partir du plan OTELIX PRIVILÈGE";
+  if (m.demo && p.plan === "demo") return "Non disponible pendant la période d'essai";
+  return null;
+}
+
+export type Espace = { titre: string; accueil: string; modules: Module[] };
+
+/** Reprend NAV_ADMIN (web/lib/design-tokens.ts), dans le même ordre. */
+const MODULES_HOTEL: Module[] = [
+  { libelle: "Dashboard", icone: "dashboard", chemin: "/admin/dashboard", ecran: "/pro/hotel" },
+  { libelle: "Mon Établissement", icone: "store", chemin: "/admin/mon-etablissement" },
+  { libelle: "Réservations", icone: "calendar-month", chemin: "/admin/reservations", ecran: "/pro/reservations" },
+  { libelle: "Abonnement", icone: "groups", chemin: "/admin/abonnement" },
+  { libelle: "OTELIX Exchange", icone: "swap-horiz", chemin: "/admin/exchange" },
+  { libelle: "Majordome Conseil & Yield", icone: "support-agent", chemin: "/admin/ia-conseil" },
+  { libelle: "Chambres", icone: "bed", chemin: "/admin/chambres", ecran: "/pro/chambres" },
+  { libelle: "CRM", icone: "contact-page", chemin: "/admin/crm", pro: true },
+  { libelle: "Ménage", icone: "cleaning-services", chemin: "/admin/menage", ecran: "/pro/menage" },
+  { libelle: "Maintenance", icone: "build", chemin: "/admin/maintenance", ecran: "/pro/maintenance", pro: true },
+  { libelle: "Room service", icone: "room-service", chemin: "/admin/restauration", ecran: "/pro/room-service", option: "restaurant" },
+  { libelle: "Restauration", icone: "restaurant", chemin: "/admin/restauration", ecran: "/pro/room-service", option: "restaurant" },
+  { libelle: "Spa & Massage", icone: "spa", chemin: "/admin/spa", ecran: "/pro/spa", option: "spa" },
+  { libelle: "Facturation", icone: "receipt-long", chemin: "/admin/facturation", pro: true },
+  { libelle: "Finances & Payouts", icone: "payments", chemin: "/admin/finances", pro: true },
+  { libelle: "Paiements", icone: "account-balance-wallet", chemin: "/admin/paiements" },
+  { libelle: "Commissions", icone: "percent", chemin: "/admin/commissions" },
+  { libelle: "QR Codes", icone: "qr-code-2", chemin: "/admin/qr-codes" },
+  { libelle: "Check-ins", icone: "how-to-reg", chemin: "/admin/check-ins", ecran: "/pro/check-ins" },
+  { libelle: "Conciergerie", icone: "support-agent", chemin: "/admin/conciergerie-support", demo: true },
+  { libelle: "Personnel", icone: "group", chemin: "/admin/personnel", ecran: "/pro/personnel", pro: true },
+  { libelle: "Pointage", icone: "fingerprint", chemin: "/admin/pointage", ecran: "/pro/pointage", pro: true },
+  { libelle: "Stocks", icone: "inventory-2", chemin: "/admin/stocks", ecran: "/pro/stocks", pro: true },
+  { libelle: "Notifications", icone: "notifications", chemin: "/admin/notifications", ecran: "/pro/notifications" },
+  { libelle: "Sécurité", icone: "security", chemin: "/admin/securite", demo: true },
+  { libelle: "Favoris", icone: "favorite", chemin: "/admin/favoris" },
+  { libelle: "Paramètres", icone: "settings", chemin: "/admin/parametres" },
+  { libelle: "Support", icone: "help-outline", chemin: "/admin/support", ecran: "/pro/support" },
+  { libelle: "Yield Management", icone: "trending-up", chemin: "/ia/yield" },
+  { libelle: "Revenue & Tarifs", icone: "attach-money", chemin: "/ia/revenue" },
+  { libelle: "Stocks prédictifs", icone: "insights", chemin: "/ia/stocks" },
+  { libelle: "Simulateur IA", icone: "science", chemin: "/ia/simulateur" },
+  { libelle: "Rapports IA", icone: "analytics", chemin: "/ia/rapport" },
+  { libelle: "Borne check-in", icone: "tablet-android", chemin: "/borne/check-in" },
+];
+
+const ESPACES: Record<string, Espace> = {
+  hotel_admin: { titre: "Espace hôtelier", accueil: "/admin/dashboard", modules: MODULES_HOTEL },
+  hotel_staff: { titre: "Espace hôtelier", accueil: "/admin/dashboard", modules: MODULES_HOTEL },
+  superadmin: {
+    titre: "Superadmin",
+    accueil: "/superadmin/dashboard",
+    modules: [
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/superadmin/dashboard" },
+      { libelle: "Hôtels", icone: "apartment", chemin: "/superadmin/hotels" },
+      { libelle: "Inscriptions", icone: "how-to-reg", chemin: "/superadmin/inscriptions" },
+      { libelle: "Utilisateurs", icone: "people", chemin: "/superadmin/utilisateurs" },
+      { libelle: "Paiements", icone: "payments", chemin: "/superadmin/paiements" },
+      { libelle: "Finances", icone: "account-balance", chemin: "/superadmin/finances" },
+      { libelle: "Abonnements", icone: "card-membership", chemin: "/superadmin/abonnements" },
+      { libelle: "Commerciaux", icone: "badge", chemin: "/superadmin/commerciaux" },
+      { libelle: "Créateurs", icone: "video-library", chemin: "/superadmin/createurs" },
+      { libelle: "Modération", icone: "gavel", chemin: "/superadmin/moderation" },
+      { libelle: "Signalements", icone: "report", chemin: "/superadmin/signalements" },
+      { libelle: "Support", icone: "support-agent", chemin: "/superadmin/support" },
+      { libelle: "Analytiques", icone: "insights", chemin: "/superadmin/analytiques" },
+      { libelle: "Paramètres", icone: "settings", chemin: "/superadmin/parametres" },
+    ],
+  },
+  comptable: {
+    titre: "Espace comptable",
+    accueil: "/comptable/dashboard",
+    modules: [
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/comptable/dashboard" },
+      { libelle: "Paiements", icone: "payments", chemin: "/comptable/paiements" },
+      { libelle: "Trésorerie", icone: "account-balance", chemin: "/comptable/tresorerie" },
+      { libelle: "Créances", icone: "pending-actions", chemin: "/comptable/creances" },
+      { libelle: "Dépenses", icone: "money-off", chemin: "/comptable/depenses" },
+      { libelle: "Budget", icone: "pie-chart", chemin: "/comptable/budget" },
+      { libelle: "Journal", icone: "menu-book", chemin: "/comptable/journal" },
+      { libelle: "Reçus", icone: "receipt-long", chemin: "/comptable/recus" },
+      { libelle: "Rapports", icone: "analytics", chemin: "/comptable/rapports" },
+    ],
+  },
+  commercial: {
+    titre: "Espace commercial",
+    accueil: "/commercial/dashboard",
+    modules: [
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/commercial/dashboard", ecran: "/pro/commercial" },
+      { libelle: "Paramètres", icone: "settings", chemin: "/commercial/parametres", ecran: "/pro/commercial-parametres" },
+      { libelle: "Assistance", icone: "support-agent", chemin: "/commercial/parametres", ecran: "/pro/support" },
+    ],
+  },
+  responsable_commercial: {
+    titre: "Responsable commercial",
+    accueil: "/responsable-commercial/dashboard",
+    modules: [
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/responsable-commercial/dashboard" },
+      { libelle: "Commerciaux", icone: "badge", chemin: "/responsable-commercial/commerciaux" },
+      { libelle: "Hôtels", icone: "apartment", chemin: "/responsable-commercial/hotel/apercu" },
+      { libelle: "Partenaires", icone: "handshake", chemin: "/responsable-commercial/partenaires" },
+      { libelle: "Immobilier", icone: "home-work", chemin: "/responsable-commercial/immobilier" },
+      { libelle: "STORIZ", icone: "shopping-bag", chemin: "/responsable-commercial/storiz" },
+      { libelle: "Support", icone: "support-agent", chemin: "/responsable-commercial/support" },
+    ],
+  },
+  partenaire: {
+    titre: "Espace partenaire",
+    accueil: "/partenaire/dashboard",
+    modules: [
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/partenaire/dashboard" },
+      { libelle: "Catalogue", icone: "inventory", chemin: "/partenaire/catalogue" },
+      { libelle: "Favoris", icone: "favorite", chemin: "/partenaire/favoris" },
+    ],
+  },
+};
+ESPACES.super_admin = ESPACES.superadmin;
+
+export function espacePourRole(role: string | null | undefined): Espace | null {
+  return role ? ESPACES[role] ?? null : null;
+}
+
+/** Premier écran de l'espace pro après connexion (natif pour l'hôtelier). */
+export function accueilPro(role: string | null | undefined): string | null {
+  const espace = espacePourRole(role);
+  if (!espace) return null;
+  return espace.modules[0]?.ecran ?? "/pro";
+}
+
+/** Destination d'un module : écran natif s'il existe, sinon la WebView. */
+export function hrefModule(m: Module): string {
+  return m.ecran ?? hrefWeb(m.chemin, m.libelle);
+}
+
+export function hrefWeb(chemin: string, titre?: string): string {
+  const q = new URLSearchParams({ chemin });
+  if (titre) q.set("titre", titre);
+  return `/web?${q.toString()}`;
+}

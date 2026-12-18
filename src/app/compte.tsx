@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SuppressionCompteSheet } from "@/components/compte/SuppressionCompteSheet";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
@@ -16,9 +18,14 @@ import { useBonus, useClientProfile, useMesAbonnements, useMesAvis, useMesCommen
 import { api, ApiError, apiEnvoyerImage, qs } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { capitaliser, dateCourte, nombre } from "@/lib/format";
+import { LANGS } from "@/lib/i18n";
+import { activerPush, desactiverPush, etatPush, type EtatPush } from "@/lib/push";
 import type { ClientProfile } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** Modes de voyage du web (components/client/EditProfileModal TRAVEL_MODES). */
 const MODES: { id: string; label: string; detail: string; icon: IconName }[] = [
@@ -50,7 +57,15 @@ export default function CompteScreen() {
   const [edition, setEdition] = useState(false);
   const [parrainage, setParrainage] = useState(false);
   const [liste, setListe] = useState<Liste>(null);
+  const [choixLangue, setChoixLangue] = useState(false);
+  const { lang, setLang } = useT();
+  const [suppression, setSuppression] = useState(false);
   const avis = useMesAvis();
+
+  // Pages légales du site, dans le navigateur intégré.
+  const ouvrirPage = (chemin: string) => {
+    WebBrowser.openBrowserAsync(`${API_URL}${chemin}`).catch(() => {});
+  };
   const commentaires = useMesCommentaires();
   const abonnements = useMesAbonnements();
 
@@ -75,7 +90,7 @@ export default function CompteScreen() {
       queryClient.invalidateQueries({ queryKey: ["traveler"] });
       queryClient.invalidateQueries({ queryKey: ["feed"] });
     },
-    onError: (e) => Alert.alert("Photo non modifiée", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Photo non modifiée", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   if (!session) {
@@ -103,7 +118,7 @@ export default function CompteScreen() {
   const mode = MODES.find((m) => m.id === (p.modeVoyage || "vacances").toLowerCase()) ?? MODES[0];
 
   const deconnexion = () =>
-    Alert.alert("Se déconnecter ?", undefined, [
+    alerte("Se déconnecter ?", undefined, [
       { text: "Annuler", style: "cancel" },
       { text: "Se déconnecter", style: "destructive", onPress: () => signOut().then(() => router.replace("/")) },
     ]);
@@ -127,7 +142,7 @@ export default function CompteScreen() {
             {p.coverUrl ? <Image source={{ uri: p.coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
             <Pressable onPress={() => photo.mutate("cover")} disabled={photo.isPending} style={styles.coverBtn} accessibilityLabel="Changer la photo de couverture">
               <Icon name="photo-camera" size={16} />
-              <Text style={styles.coverBtnText}>Couverture</Text>
+              <Text style={styles.coverBtnText}><Tr>{"Couverture"}</Tr></Text>
             </Pressable>
           </View>
           <View style={styles.heroBas}>
@@ -167,6 +182,11 @@ export default function CompteScreen() {
           <Ligne icon="groups" titre="Mes abonnements" detail="Établissements suivis" valeur={abonnements.data ? String(abonnements.data.length) : undefined} onPress={() => setListe("abonnements")} />
         </Groupe>
 
+        <Groupe titre="Préférences">
+          <LignePush />
+          <Ligne icon="translate" titre="Langue" valeur={LANGS.find((l) => l.id === lang)?.label} onPress={() => setChoixLangue(true)} />
+        </Groupe>
+
         <Groupe titre="Sécurité">
           <Ligne
             icon="lock-reset"
@@ -176,19 +196,44 @@ export default function CompteScreen() {
           />
         </Groupe>
 
+        <Groupe titre="Informations légales">
+          <Ligne icon="gavel" titre="Conditions générales d'utilisation" onPress={() => ouvrirPage("/contrat-client")} />
+          <Ligne icon="privacy-tip" titre="Politique de confidentialité" onPress={() => ouvrirPage("/confidentialite")} />
+          <Ligne icon="article" titre="Mentions légales" onPress={() => ouvrirPage("/mentions-legales")} />
+          <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, crédits, version de l'appli" onPress={() => router.push("/a-propos")} />
+        </Groupe>
+
         <Groupe>
           <Ligne icon="logout" titre="Se déconnecter" danger onPress={deconnexion} />
+          <Ligne icon="delete-forever" titre="Supprimer mon compte" danger onPress={() => setSuppression(true)} />
         </Groupe>
       </ScrollView>
+
+      <SuppressionCompteSheet visible={suppression} onClose={() => setSuppression(false)} />
+      <Sheet visible={choixLangue} onClose={() => setChoixLangue(false)} title="Langue de l'application" icon="translate">
+        <View style={{ gap: 10 }}>
+          {LANGS.map((l) => (
+            <Choice
+              key={l.id}
+              label={l.label}
+              brut
+              selected={lang === l.id}
+              onPress={() => {
+                setLang(l.id);
+                setChoixLangue(false);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
 
       {edition ? <EditionSheet profil={p} onClose={() => setEdition(false)} /> : null}
 
       <Sheet visible={parrainage} onClose={() => setParrainage(false)} title="Parrainage voyageur" subtitle="+50 points par premier séjour de filleul" icon="group-add">
         <Text style={styles.texte}>
-          Partagez votre lien. Dès qu’un proche effectue sa réservation, vous recevez automatiquement vos points bonus.
-        </Text>
+          <Tr>{"Partagez votre lien. Dès qu’un proche effectue sa réservation, vous recevez automatiquement vos points bonus."}</Tr></Text>
         <View style={styles.code}>
-          <Text style={styles.codeLabel}>Votre code</Text>
+          <Text style={styles.codeLabel}><Tr>{"Votre code"}</Tr></Text>
           <Text style={styles.codeValeur} selectable>{p.referralCode}</Text>
         </View>
         <Button
@@ -204,7 +249,7 @@ export default function CompteScreen() {
 
       <Sheet visible={liste === "avis"} onClose={() => setListe(null)} title="Mes évaluations hôtelières" icon="hotel-class">
         {avis.isLoading ? <ActivityIndicator color={colors.white} /> : (avis.data ?? []).length === 0 ? (
-          <Text style={styles.vide}>Aucun avis déposé pour le moment.</Text>
+          <Text style={styles.vide}><Tr>{"Aucun avis déposé pour le moment."}</Tr></Text>
         ) : (
           avis.data!.map((a) => (
             <View key={a.id} style={styles.item}>
@@ -219,7 +264,7 @@ export default function CompteScreen() {
               {a.commentaire ? <Text style={styles.itemTexte}>« {a.commentaire} »</Text> : null}
               {a.reponse_hotel ? (
                 <View style={styles.reponse}>
-                  <Text style={styles.reponseTitre}>Réponse de la direction</Text>
+                  <Text style={styles.reponseTitre}><Tr>{"Réponse de la direction"}</Tr></Text>
                   <Text style={styles.itemTexte}>« {a.reponse_hotel} »</Text>
                 </View>
               ) : null}
@@ -231,7 +276,7 @@ export default function CompteScreen() {
 
       <Sheet visible={liste === "commentaires"} onClose={() => setListe(null)} title="Mes commentaires vidéo" icon="chat">
         {commentaires.isLoading ? <ActivityIndicator color={colors.white} /> : (commentaires.data ?? []).length === 0 ? (
-          <Text style={styles.vide}>Aucun commentaire posté pour le moment.</Text>
+          <Text style={styles.vide}><Tr>{"Aucun commentaire posté pour le moment."}</Tr></Text>
         ) : (
           commentaires.data!.map((c) => (
             <Pressable
@@ -251,7 +296,7 @@ export default function CompteScreen() {
 
       <Sheet visible={liste === "abonnements"} onClose={() => setListe(null)} title="Mes abonnements" icon="groups">
         {abonnements.isLoading ? <ActivityIndicator color={colors.white} /> : (abonnements.data ?? []).length === 0 ? (
-          <Text style={styles.vide}>Vous ne suivez aucun établissement pour le moment.</Text>
+          <Text style={styles.vide}><Tr>{"Vous ne suivez aucun établissement pour le moment."}</Tr></Text>
         ) : (
           abonnements.data!.map((h) => (
             <Pressable
@@ -324,7 +369,7 @@ function EditionSheet({ profil, onClose }: { profil: ClientProfile; onClose: () 
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <Text style={styles.sousTitre}>Ambiance de voyage</Text>
+      <Text style={styles.sousTitre}><Tr>{"Ambiance de voyage"}</Tr></Text>
       {MODES.map((m) => (
         <Choice key={m.id} label={m.label} detail={m.detail} icon={m.icon} selected={mode === m.id} onPress={() => setMode(m.id)} />
       ))}
@@ -337,9 +382,63 @@ function EditionSheet({ profil, onClose }: { profil: ClientProfile; onClose: () 
 function Groupe({ titre, children }: { titre?: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
-      {titre ? <Text style={styles.groupeTitre}>{titre}</Text> : null}
+      {titre ? <Text style={styles.groupeTitre}><Tr>{titre}</Tr></Text> : null}
       <View style={styles.groupe}>{children}</View>
     </View>
+  );
+}
+
+/** Notifications push de cet appareil (lives, j'aime, commentaires, abonnés…). */
+function LignePush() {
+  const [etat, setEtat] = useState<EtatPush | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  useEffect(() => {
+    etatPush().then(setEtat).catch(() => setEtat("indisponible"));
+  }, []);
+
+  const libelle: Record<EtatPush, string> = {
+    actif: "Activées",
+    inactif: "Désactivées",
+    refuse: "Bloquées",
+    indisponible: "Indisponibles",
+  };
+
+  const basculer = async () => {
+    if (!etat || occupe) return;
+    if (etat === "indisponible") {
+      alerte("Notifications indisponibles", "Les notifications ne fonctionnent que sur un téléphone, avec l'appli installée.");
+      return;
+    }
+    if (etat === "refuse") {
+      alerte("Notifications bloquées", "Autorisez les notifications d'OTELIX dans les réglages du téléphone.", [
+        { text: "Annuler", style: "cancel" },
+        { text: "Ouvrir les réglages", onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
+    setOccupe(true);
+    try {
+      if (etat === "actif") {
+        await desactiverPush();
+        setEtat("inactif");
+      } else {
+        setEtat(await activerPush(true));
+      }
+    } catch (e) {
+      alerte("Notifications", e instanceof ApiError ? e.message : "Réessayez dans un instant.");
+    } finally {
+      setOccupe(false);
+    }
+  };
+
+  return (
+    <Ligne
+      icon="notifications-active"
+      titre="Notifications sur le téléphone"
+      detail="Lives, j'aime, commentaires, nouveaux abonnés"
+      valeur={occupe ? "…" : etat ? libelle[etat] : undefined}
+      onPress={basculer}
+    />
   );
 }
 
@@ -364,8 +463,8 @@ function Ligne({
         <Icon name={icon} size={19} color={danger ? "#f87171" : colors.white85} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.ligneTitre, danger && { color: "#f87171" }]} numberOfLines={1}>{titre}</Text>
-        {detail ? <Text style={styles.ligneDetail} numberOfLines={1}>{detail}</Text> : null}
+        <Text style={[styles.ligneTitre, danger && { color: "#f87171" }]} numberOfLines={1}><Tr>{titre}</Tr></Text>
+        {detail ? <Text style={styles.ligneDetail} numberOfLines={1}><Tr>{detail}</Tr></Text> : null}
       </View>
       {valeur ? <Text style={styles.ligneValeur} numberOfLines={1}>{valeur}</Text> : null}
       {!danger ? <Icon name="chevron-right" size={18} color={colors.white50} /> : null}

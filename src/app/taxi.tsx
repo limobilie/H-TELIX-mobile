@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
@@ -10,9 +10,11 @@ import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { Loading, Message } from "@/components/ui/States";
 import { useClientProfile } from "@/hooks/queries";
 import { api, ApiError } from "@/lib/api";
-import { ajouterJours, dateCourte, fcfa, isoJour } from "@/lib/format";
+import { ajouterJours, dateCourte, fcfa, isoJour, dateHeure } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 type Vehicule = "berline" | "suv" | "van";
 
@@ -91,13 +93,13 @@ export default function TaxiScreen() {
         },
       }),
     onSuccess: (r) => {
-      Alert.alert("Course réservée", r.message ?? "Votre course est enregistrée.");
+      alerte("Course réservée", r.message ?? "Votre course est enregistrée.");
       setOnglet("courses");
       setDepart("");
       setDestination("");
       queryClient.invalidateQueries({ queryKey: ["taxi"] });
     },
-    onError: (e) => Alert.alert("Réservation impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Réservation impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   if (!session) {
@@ -112,11 +114,11 @@ export default function TaxiScreen() {
   const v = VEHICULES.find((x) => x.type === vehicule)!;
   const valider = () => {
     if (!depart.trim() || !destination.trim() || !nom.trim() || !tel.trim()) {
-      Alert.alert("Champs manquants", "Veuillez renseigner le départ, la destination ainsi que vos coordonnées.");
+      alerte("Champs manquants", "Veuillez renseigner le départ, la destination ainsi que vos coordonnées.");
       return;
     }
     if (!immediat && new Date(`${jour}T${heure}:00`).getTime() < Date.now()) {
-      Alert.alert("Horaire passé", "Choisissez une heure de prise en charge à venir.");
+      alerte("Horaire passé", "Choisissez une heure de prise en charge à venir.");
       return;
     }
     reserver.mutate();
@@ -138,7 +140,7 @@ export default function TaxiScreen() {
           <Loading />
         ) : (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 32 }}>
-            {(courses.data ?? []).length === 0 ? <Text style={styles.vide}>Aucune course pour le moment.</Text> : null}
+            {(courses.data ?? []).length === 0 ? <Text style={styles.vide}><Tr>{"Aucune course pour le moment."}</Tr></Text> : null}
             {(courses.data ?? []).map((c) => (
               <View key={c.id} style={styles.course}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -147,7 +149,7 @@ export default function TaxiScreen() {
                 </View>
                 <Text style={styles.trajet}>{c.lieu_depart} → {c.lieu_destination}</Text>
                 <Text style={styles.muted}>
-                  {new Date(c.date_heure_prise_en_charge).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  {dateHeure(c.date_heure_prise_en_charge)}
                   {" · "}
                   {VEHICULES.find((x) => x.type === c.type_vehicule)?.titre ?? c.type_vehicule}
                 </Text>
@@ -165,12 +167,12 @@ export default function TaxiScreen() {
             </Pressable>
             <Champ icon="place" placeholder="Destination" value={destination} onChange={setDestination} />
 
-            <Text style={styles.label}>VÉHICULE</Text>
+            <Text style={styles.label}><Tr>{"VÉHICULE"}</Tr></Text>
             {VEHICULES.map((x) => (
               <Choice key={x.type} icon={x.type === "van" ? "airport-shuttle" : "directions-car"} label={x.titre} detail={x.detail} right={fcfa(prixClient(x.prix))} selected={vehicule === x.type} onPress={() => setVehicule(x.type)} />
             ))}
 
-            <Text style={styles.label}>PRISE EN CHARGE</Text>
+            <Text style={styles.label}><Tr>{"PRISE EN CHARGE"}</Tr></Text>
             <View style={styles.wrap}>
               <Puce label="Maintenant (≈ 15 min)" actif={immediat} onPress={() => setImmediat(true)} />
               <Puce label="Planifier" actif={!immediat} onPress={() => setImmediat(false)} />
@@ -178,7 +180,7 @@ export default function TaxiScreen() {
             {!immediat ? (
               <>
                 <View style={styles.stepper}>
-                  <Text style={styles.stepperLabel}>Date</Text>
+                  <Text style={styles.stepperLabel}><Tr>{"Date"}</Tr></Text>
                   <Pressable onPress={() => jour > isoJour(0) && setJour(ajouterJours(jour, -1))} style={styles.stepBtn}><Text style={styles.stepTxt}>−</Text></Pressable>
                   <Text style={styles.stepVal}>{dateCourte(jour)}</Text>
                   <Pressable onPress={() => setJour(ajouterJours(jour, 1))} style={styles.stepBtn}><Text style={styles.stepTxt}>+</Text></Pressable>
@@ -190,19 +192,19 @@ export default function TaxiScreen() {
             ) : null}
 
             <View style={styles.stepper}>
-              <Text style={styles.stepperLabel}>Passagers</Text>
+              <Text style={styles.stepperLabel}><Tr>{"Passagers"}</Tr></Text>
               <Pressable onPress={() => setPassagers((p) => Math.max(1, p - 1))} style={styles.stepBtn}><Text style={styles.stepTxt}>−</Text></Pressable>
               <Text style={styles.stepVal}>{passagers}</Text>
               <Pressable onPress={() => setPassagers((p) => Math.min(v.pax, p + 1))} style={styles.stepBtn}><Text style={styles.stepTxt}>+</Text></Pressable>
             </View>
             <View style={styles.stepper}>
-              <Text style={styles.stepperLabel}>Bagages</Text>
+              <Text style={styles.stepperLabel}><Tr>{"Bagages"}</Tr></Text>
               <Pressable onPress={() => setBagages((b) => Math.max(0, b - 1))} style={styles.stepBtn}><Text style={styles.stepTxt}>−</Text></Pressable>
               <Text style={styles.stepVal}>{bagages}</Text>
               <Pressable onPress={() => setBagages((b) => Math.min(v.bagages, b + 1))} style={styles.stepBtn}><Text style={styles.stepTxt}>+</Text></Pressable>
             </View>
 
-            <Text style={styles.label}>PASSAGER</Text>
+            <Text style={styles.label}><Tr>{"PASSAGER"}</Tr></Text>
             <Champ icon="person" placeholder="Nom complet" value={nom} onChange={setNom} />
             <Champ icon="call" placeholder="Téléphone" value={tel} onChange={setTel} clavier="phone-pad" />
 
@@ -226,7 +228,7 @@ function Champ({ icon, placeholder, value, onChange, clavier }: { icon: "trip-or
 function Puce({ label, actif, onPress }: { label: string; actif: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[styles.chip, actif && styles.chipActif]}>
-      <Text style={[styles.chipTxt, actif && { color: colors.white }]}>{label}</Text>
+      <Text style={[styles.chipTxt, actif && { color: colors.white }]}><Tr>{label}</Tr></Text>
     </Pressable>
   );
 }

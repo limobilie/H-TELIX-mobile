@@ -1,4 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
@@ -25,11 +26,12 @@ export function Message({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const { Tauto } = useT();
   return (
     <View style={styles.center}>
       <Icon name={icon} size={48} color={colors.white20} />
-      <Text style={styles.title}>{title}</Text>
-      {text ? <Text style={styles.text}>{text}</Text> : null}
+      <Text style={styles.title}>{Tauto(title)}</Text>
+      {text ? <Text style={styles.text}>{Tauto(text)}</Text> : null}
       {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} style={{ marginTop: 16 }} /> : null}
     </View>
   );

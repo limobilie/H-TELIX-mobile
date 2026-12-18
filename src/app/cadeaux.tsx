@@ -1,21 +1,24 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { Loading, Message } from "@/components/ui/States";
 import { useBonus, usePointRouge } from "@/hooks/queries";
+import { useNouveauxCadeaux } from "@/hooks/useNouveauxCadeaux";
 import { api, ApiError } from "@/lib/api";
 import { fcfa, nombre } from "@/lib/format";
 import { MIN_POINTS, pointsAvantConversion, pointsEnFcfa } from "@/lib/points";
 import type { BonusTransaction } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 /** Libellé lisible : retire les balises internes ([SCRATCH_DOT]…) et le « : +N pts ». */
 function libelle(t: BonusTransaction): string {
@@ -38,6 +41,15 @@ export default function CadeauxScreen() {
   const bonus = useBonus();
   const dot = usePointRouge();
   const [gain, setGain] = useState<number | null>(null);
+  const { marquerVus } = useNouveauxCadeaux();
+
+  // Écran ouvert : les cadeaux actuels ne sont plus « nouveaux » (badge Profil).
+  const dernierGain = (bonus.data?.transactions ?? []).reduce<string | null>((max, t) => (t.createdAt && (!max || t.createdAt > max) ? t.createdAt : max), null);
+  useFocusEffect(
+    useCallback(() => {
+      if (session) marquerVus(dernierGain).catch(() => {});
+    }, [session, dernierGain, marquerVus]),
+  );
 
   const gratter = useMutation({
     mutationFn: () => api<{ pointsWon: number; newTotalPoints: number | null; available: number }>("/api/client/bonus/dot", { method: "POST" }),
@@ -46,7 +58,7 @@ export default function CadeauxScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       queryClient.invalidateQueries({ queryKey: ["client"] });
     },
-    onError: (e) => Alert.alert("Grattage impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
+    onError: (e) => alerte("Grattage impossible", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
   });
 
   if (!session) {
@@ -80,7 +92,7 @@ export default function CadeauxScreen() {
         }
       >
         <LinearGradient colors={["#FF3B3B", colors.otelixRed, colors.otelixRedDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.solde}>
-          <Text style={styles.soldeLabel}>Solde points OTELIX</Text>
+          <Text style={styles.soldeLabel}><Tr>{"Solde points OTELIX"}</Tr></Text>
           <Text style={styles.soldePoints}>{nombre(points)} pts</Text>
           <Text style={styles.soldeFcfa}>{fcfa(utilisable)} utilisables</Text>
           <Text style={styles.soldeNote}>
@@ -93,7 +105,7 @@ export default function CadeauxScreen() {
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <View style={styles.dot} />
-            <Text style={styles.cardTitle}>Point rouge OTELIX</Text>
+            <Text style={styles.cardTitle}><Tr>{"Point rouge OTELIX"}</Tr></Text>
           </View>
           <Text style={styles.muted}>Chaque réservation confirmée vous donne un grattage : de 0 à 10 points, crédités aussitôt.</Text>
           {gain !== null ? (
@@ -111,15 +123,15 @@ export default function CadeauxScreen() {
             />
           ) : (
             <View style={{ gap: 10 }}>
-              <Text style={styles.muted}>Aucun grattage disponible pour le moment.</Text>
+              <Text style={styles.muted}><Tr>{"Aucun grattage disponible pour le moment."}</Tr></Text>
               <Button label="Réserver un séjour" variant="secondary" icon="arrow-forward" onPress={() => router.push("/hotels")} />
             </View>
           )}
         </View>
 
-        <Text style={styles.section}>Historique</Text>
+        <Text style={styles.section}><Tr>{"Historique"}</Tr></Text>
         {historique.length === 0 ? (
-          <Text style={styles.muted}>Vos gains de points apparaîtront ici.</Text>
+          <Text style={styles.muted}><Tr>{"Vos gains de points apparaîtront ici."}</Tr></Text>
         ) : (
           historique.map((t) => (
             <View key={t.id} style={styles.ligne}>
@@ -139,7 +151,7 @@ export default function CadeauxScreen() {
 
         <Pressable onPress={() => router.push("/depenses")} style={styles.lien}>
           <Icon name="insights" size={18} color={colors.white70} />
-          <Text style={styles.lienText}>Voir mes statistiques de voyage</Text>
+          <Text style={styles.lienText}><Tr>{"Voir mes statistiques de voyage"}</Tr></Text>
           <Icon name="chevron-right" size={18} color={colors.white50} />
         </Pressable>
       </ScrollView>

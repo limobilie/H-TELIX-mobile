@@ -11,6 +11,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Loading, Message } from "@/components/ui/States";
 import { analyserQr, type ActionQr } from "@/lib/qr";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * Scanner de QR codes OTELIX : porte de chambre (services, room service),
@@ -100,8 +101,8 @@ export default function ScannerScreen() {
           <View style={[styles.coin, styles.coinBG]} />
           <View style={[styles.coin, styles.coinBD]} />
         </View>
-        <Text style={styles.aide}>Placez le QR code OTELIX dans le cadre</Text>
-        <Text style={styles.aideSub}>Porte de chambre, entrée de l’hôtel, départ, fiche d’un établissement…</Text>
+        <Text style={styles.aide}><Tr>{"Placez le QR code OTELIX dans le cadre"}</Tr></Text>
+        <Text style={styles.aideSub}><Tr>{"Porte de chambre, entrée de l’hôtel, départ, fiche d’un établissement…"}</Tr></Text>
       </View>
 
       <ScreenHeader title="Scanner" transparent />
@@ -131,8 +132,7 @@ export default function ScannerScreen() {
           {inconnu}
         </Text>
         <Text style={styles.prudence}>
-          N’y saisissez jamais votre mot de passe ou vos informations de paiement si vous n’êtes pas sûr de sa provenance.
-        </Text>
+          <Tr>{"N’y saisissez jamais votre mot de passe ou vos informations de paiement si vous n’êtes pas sûr de sa provenance."}</Tr></Text>
         <Button
           label="Scanner un autre code"
           icon="qr-code-scanner"

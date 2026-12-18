@@ -3,10 +3,13 @@ import * as WebBrowser from "expo-web-browser";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useNotifications } from "@/hooks/queries";
+import { useNouveauxCadeaux } from "@/hooks/useNouveauxCadeaux";
 import { STORIZ_URL } from "@/lib/config";
 import { useAuth } from "@/providers/AuthProvider";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
 import { Icon, type IconName } from "../ui/Icon";
+import { Tr } from "@/components/ui/Tr";
 
 type Onglet = { route: string; label: string; icon: IconName; connecte?: boolean };
 
@@ -27,8 +30,12 @@ const ONGLETS: Onglet[] = [
 
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { session } = useAuth();
+  const { T } = useT();
   const { data: notifs } = useNotifications();
   const nonLues = session ? notifs?.unreadCount ?? 0 : 0;
+  // Point rouge sur Profil : nouveaux cadeaux (comme FeedBottomNav du web).
+  const cadeaux = useNouveauxCadeaux();
+  const nouveauxCadeaux = session ? cadeaux.total : 0;
   const routeActive = state.routes[state.index]?.name;
 
   const bouton = (o: Onglet) => {
@@ -40,16 +47,23 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         key={o.route}
         accessibilityRole="tab"
         accessibilityState={{ selected: actif }}
-        accessibilityLabel={o.route === "notifications" && nonLues > 0 ? `Notifications (${nonLues} non lues)` : o.label}
+        accessibilityLabel={
+          o.route === "notifications" && nonLues > 0
+            ? T("Notifications ({n} non lues)", { n: nonLues })
+            : o.route === "profil" && nouveauxCadeaux > 0
+              ? T("Profil ({n} nouveaux cadeaux)", { n: nouveauxCadeaux })
+              : T(o.label)
+        }
         onPress={() => navigateToTab(route.key)}
         style={styles.tab}
       >
         <View>
           <Icon name={o.icon} size={23} color={actif ? colors.white : colors.white70} />
           {o.route === "notifications" && nonLues > 0 ? <View style={styles.dot} /> : null}
+          {o.route === "profil" && nouveauxCadeaux > 0 ? <View style={styles.dot} /> : null}
         </View>
         <Text numberOfLines={1} style={[styles.label, actif && styles.labelActif]}>
-          {o.label}
+          {T(o.label)}
         </Text>
       </Pressable>
     );
@@ -71,7 +85,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         <View style={styles.media}>
           <Icon name="add" size={22} />
         </View>
-        <Text style={styles.label}>Média</Text>
+        <Text style={styles.label}><Tr>{"Média"}</Tr></Text>
       </Pressable>
       <Pressable
         accessibilityRole="link"
@@ -80,7 +94,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         style={styles.tab}
       >
         <Icon name="storefront" size={23} color={colors.white70} />
-        <Text style={styles.label}>Storiz</Text>
+        <Text style={styles.label}><Tr>{"Storiz"}</Tr></Text>
       </Pressable>
       {apresStoriz.map(bouton)}
     </View>

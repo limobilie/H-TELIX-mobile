@@ -20,6 +20,7 @@ import { capitaliser, nombre } from "@/lib/format";
 import { noterConsultation } from "@/lib/historique";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * Fiche publique d'un établissement — vue visiteur de
@@ -151,7 +152,7 @@ export default function HotelScreen() {
 
         {chambres.length > 0 ? (
           <View style={{ marginTop: 22, gap: 10 }}>
-            <Text style={styles.sectionTitre}>Chambres</Text>
+            <Text style={styles.sectionTitre}><Tr>{"Chambres"}</Tr></Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
               {chambres.map((c) => {
                 const dispo = c.statut === "libre" || c.statut === "nettoyage";
@@ -163,12 +164,12 @@ export default function HotelScreen() {
                       ) : (
                         <Icon name="bed" size={28} color={colors.white20} />
                       )}
-                      {!dispo ? <Text style={styles.chambreIndispo}>Non disponible</Text> : null}
+                      {!dispo ? <Text style={styles.chambreIndispo}><Tr>{"Non disponible"}</Tr></Text> : null}
                     </View>
                     <View style={{ padding: 10, gap: 2 }}>
                       <Text style={styles.chambreNom} numberOfLines={1}>{capitaliser(c.type.replace(/[-_]/g, " "))}</Text>
                       {c.capacite ? <Text style={styles.chambreInfo}>{c.capacite} pers.{c.surface ? ` · ${c.surface} m²` : ""}</Text> : null}
-                      {c.tarif_nuit ? <Text style={styles.chambrePrix}>{nombre(c.tarif_nuit)} FCFA <Text style={styles.chambreInfo}>/ nuit</Text></Text> : null}
+                      {c.tarif_nuit ? <Text style={styles.chambrePrix}>{nombre(c.tarif_nuit)} FCFA <Text style={styles.chambreInfo}><Tr>{"/ nuit"}</Tr></Text></Text> : null}
                     </View>
                   </Pressable>
                 );
@@ -193,7 +194,7 @@ export default function HotelScreen() {
             ))}
           </View>
         ) : (
-          <Text style={styles.aucune}>Aucune vidéo publiée pour le moment.</Text>
+          <Text style={styles.aucune}><Tr>{"Aucune vidéo publiée pour le moment."}</Tr></Text>
         )}
       </ScrollView>
 
@@ -210,7 +211,7 @@ function Stat({ valeur, label }: { valeur: number; label: string }) {
   return (
     <View style={{ alignItems: "center", flex: 1 }}>
       <Text style={styles.statValue}>{nombre(valeur)}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statLabel}><Tr>{label}</Tr></Text>
     </View>
   );
 }
@@ -254,7 +255,7 @@ function AProposModal({
 
           {hotel.features?.length ? (
             <View style={{ gap: 8 }}>
-              <Text style={styles.sheetSub}>Équipements</Text>
+              <Text style={styles.sheetSub}><Tr>{"Équipements"}</Tr></Text>
               <View style={styles.features}>
                 {hotel.features.map((f) => (
                   <Text key={f} style={styles.feature}>
@@ -266,8 +267,11 @@ function AProposModal({
           ) : null}
 
           <View style={{ gap: 10 }}>
-            <Text style={styles.sheetSub}>Contact</Text>
+            <Text style={styles.sheetSub}><Tr>{"Contact"}</Tr></Text>
             {hotel.adresse ? <Ligne icon="location-on" text={[hotel.adresse, hotel.quartier, hotel.ville].filter(Boolean).join(", ")} /> : null}
+            {lienItineraire(hotel) ? (
+              <Ligne icon="directions" text="Itinéraire GPS" onPress={() => Linking.openURL(lienItineraire(hotel)!).catch(() => {})} />
+            ) : null}
             {hotel.telephone ? <Ligne icon="phone" text={hotel.telephone} onPress={() => Linking.openURL(`tel:${hotel.telephone}`)} /> : null}
             {hotel.email ? <Ligne icon="mail" text={hotel.email} onPress={() => Linking.openURL(`mailto:${hotel.email}`)} /> : null}
           </View>
@@ -286,7 +290,23 @@ function AProposModal({
   );
 }
 
-function Ligne({ icon, text, onPress }: { icon: "location-on" | "phone" | "mail"; text: string; onPress?: () => void }) {
+/**
+ * Itinéraire vers l'hôtel (comme « Itinéraire GPS » sur le web) : coordonnées
+ * GPS si l'hôtel les a renseignées, sinon son adresse. Le lien Google Maps
+ * ouvre l'appli de cartes installée, ou le navigateur.
+ */
+function lienItineraire(h: { nom: string; adresse: string | null; quartier: string | null; ville: string; pays: string; latitude?: number | string | null; longitude?: number | string | null }): string | null {
+  const lat = h.latitude == null || h.latitude === "" ? NaN : Number(h.latitude);
+  const lng = h.longitude == null || h.longitude === "" ? NaN : Number(h.longitude);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  }
+  if (!h.adresse) return null;
+  const destination = [h.nom, h.adresse, h.quartier, h.ville, h.pays].filter(Boolean).join(", ");
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+}
+
+function Ligne({ icon, text, onPress }: { icon: "location-on" | "phone" | "mail" | "directions"; text: string; onPress?: () => void }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
       <Icon name={icon} size={18} color={colors.otelixRed} />

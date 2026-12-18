@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -13,6 +13,8 @@ import { effacerHistorique, lireHistorique, type HotelConsulte } from "@/lib/his
 import { getVisitorId } from "@/lib/visitor";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
+import { alerte } from "@/lib/alerte";
 
 type Onglet = "likes" | "recent";
 
@@ -70,7 +72,7 @@ export default function FavorisScreen() {
   );
 
   const effacer = () =>
-    Alert.alert("Effacer l'historique ?", "La liste des établissements consultés sur cet appareil sera vidée.", [
+    alerte("Effacer l'historique ?", "La liste des établissements consultés sur cet appareil sera vidée.", [
       { text: "Annuler", style: "cancel" },
       {
         text: "Effacer",
@@ -112,7 +114,7 @@ export default function FavorisScreen() {
               {lignesRecent.length} {lignesRecent.length > 1 ? "établissements consultés récemment" : "établissement consulté récemment"}
             </Text>
             <Pressable onPress={effacer} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.effacer}>Effacer</Text>
+              <Text style={styles.effacer}><Tr>{"Effacer"}</Tr></Text>
             </Pressable>
           </View>
         ) : null}
@@ -151,7 +153,7 @@ function OngletBouton({ actif, icon, label, nombre: n, onPress }: { actif: boole
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: actif }} style={[styles.onglet, actif && styles.ongletOn]}>
       <Icon name={icon} size={16} color={actif ? colors.white : colors.white60} />
-      <Text style={[styles.ongletText, actif && { color: colors.white }]}>{label}</Text>
+      <Text style={[styles.ongletText, actif && { color: colors.white }]}><Tr>{label}</Tr></Text>
       {n > 0 ? <Text style={[styles.ongletNb, actif && { color: colors.white }]}>{n}</Text> : null}
     </Pressable>
   );
@@ -189,8 +191,8 @@ function Vide({ icon, titre, texte, action, onAction }: { icon: IconName; titre:
   return (
     <View style={styles.vide}>
       <Icon name={icon} size={44} color={colors.white20} />
-      <Text style={styles.videTitre}>{titre}</Text>
-      <Text style={styles.videTexte}>{texte}</Text>
+      <Text style={styles.videTitre}><Tr>{titre}</Tr></Text>
+      <Text style={styles.videTexte}><Tr>{texte}</Tr></Text>
       {action && onAction ? (
         <Pressable onPress={onAction} style={styles.videBouton} accessibilityRole="button">
           <Text style={styles.videBoutonText}>{action}</Text>

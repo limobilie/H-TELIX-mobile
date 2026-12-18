@@ -1,9 +1,13 @@
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { API_URL } from "@/lib/config";
 import { nombre } from "@/lib/format";
+import { lienPartenaireSur } from "@/lib/liens";
 import type { HotelFeedItem } from "@/lib/types";
 import { colors, fonts, textShadow } from "@/theme";
 import { Icon } from "../ui/Icon";
+import { Tr } from "@/components/ui/Tr";
 
 /**
  * Informations sous la vidéo — port de web/components/feed/VideoOverlayInfo.tsx.
@@ -46,6 +50,7 @@ export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom
     else if (isPartner && item.partnerId) router.push(`/partenaires/${item.partnerId}`);
   };
   const ouvrirHotel = isClient && item.hotelId && lieu ? () => router.push(`/hotels/${item.hotelId}`) : undefined;
+  const lienCommande = !item.hotelId ? lienPartenaireSur(item.partnerLien, API_URL) : null;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
@@ -108,7 +113,21 @@ export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom
         </View>
       ) : null}
 
-      {isClient && item.authorStatut === "createur" ? <Text style={styles.createur}>Créateur</Text> : null}
+      {isClient && item.authorStatut === "createur" ? <Text style={styles.createur}><Tr>{"Créateur"}</Tr></Text> : null}
+
+      {/* Vidéo de partenaire sans hôtel : bouton « Commander » vers le lien
+          du partenaire (comme le panneau du flux sur ordinateur, web). */}
+      {lienCommande ? (
+        <Pressable
+          onPress={() => WebBrowser.openBrowserAsync(lienCommande).catch(() => {})}
+          style={({ pressed }) => [styles.commander, pressed && { opacity: 0.85 }]}
+          accessibilityRole="link"
+          accessibilityLabel="Commander"
+        >
+          <Text style={styles.commanderTexte}><Tr>{"Commander"}</Tr></Text>
+          <Icon name="arrow-forward" size={15} color={colors.white} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -132,4 +151,16 @@ const styles = StyleSheet.create({
   desc: { color: colors.white85, fontFamily: fonts.inter, fontSize: 12, lineHeight: 16, ...textShadow },
   hashtag: { color: colors.white, fontFamily: fonts.interBold },
   createur: { color: colors.white, fontFamily: fonts.interBold, fontSize: 11, letterSpacing: 0.5, marginTop: 4, ...textShadow },
+  commander: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: colors.otelixRed,
+  },
+  commanderTexte: { color: colors.white, fontFamily: fonts.interBold, fontSize: 13, letterSpacing: 0.3 },
 });

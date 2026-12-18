@@ -9,6 +9,7 @@ import { Loading, Message } from "@/components/ui/States";
 import { useEligibiliteLive, useLives } from "@/lib/lives";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /** Lives en cours — équivalent de web/components/live/LiveStrip.tsx. */
 export default function LivesScreen() {
@@ -45,7 +46,7 @@ export default function LivesScreen() {
             />
           ) : undefined
         }
-        ListEmptyComponent={<Text style={styles.vide}>Aucun live en cours pour le moment.</Text>}
+        ListEmptyComponent={<Text style={styles.vide}><Tr>{"Aucun live en cours pour le moment."}</Tr></Text>}
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push(`/lives/${item.id}`)} style={styles.carte}>
             <View style={styles.avatar}>
@@ -61,7 +62,7 @@ export default function LivesScreen() {
             </View>
             <View style={styles.badge}>
               <Icon name="sensors" size={14} />
-              <Text style={styles.badgeTxt}>LIVE</Text>
+              <Text style={styles.badgeTxt}><Tr>{"LIVE"}</Tr></Text>
             </View>
           </Pressable>
         )}

@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { activerPush, desactiverPush } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 
 type ConnexionReponse = { access_token: string; refresh_token: string; role: string };
@@ -23,7 +24,10 @@ type AuthContextValue = {
   role: string | null;
   /** Vrai tant que la session enregistrée sur l'appareil n'a pas été relue. */
   initialising: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  /** Renvoie le rôle du compte (client, hotel_admin…). */
+  signIn: (email: string, password: string) => Promise<string>;
+  /** Commerciaux : téléphone (ou email, ou code commercial) + PIN à 4 chiffres, comme /commercial/connexion. */
+  signInCommercial: (identifiant: string, pin: string) => Promise<void>;
   register: (input: Inscription) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -58,6 +62,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { actif = false; };
   }, [session?.user?.id]);
 
+  // Notifications push : appareil (ré)enregistré pour ce compte si
+  // l'autorisation est déjà accordée — la demande se fait depuis le profil.
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    activerPush(false).catch(() => {});
+  }, [session?.user?.id]);
+
   // Connexion par la même route que le web, qui limite les tentatives et
   // refuse les comptes hôtel bloqués, puis reprise des jetons dans Supabase.
   const signIn = useCallback(async (email: string, password: string) => {
@@ -68,6 +79,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
     if (error) throw new Error("Connexion impossible. Réessayez.");
     setRole(r.role);
+    queryClient.invalidateQueries();
+    return r.role;
+  }, [queryClient]);
+
+  const signInCommercial = useCallback(async (identifiant: string, pin: string) => {
+    const r = await api<{ access_token: string; refresh_token: string }>("/api/commercial/connexion", {
+      method: "POST",
+      body: { telephone: identifiant.trim(), pin: pin.trim() },
+    });
+    const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+    if (error) throw new Error("Connexion impossible. Réessayez.");
+    setRole("commercial");
     queryClient.invalidateQueries();
   }, [queryClient]);
 
@@ -80,14 +103,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Retirer l'appareil tant que le jeton de session est encore valable.
+    await desactiverPush().catch(() => {});
     await supabase.auth.signOut();
     setRole(null);
     queryClient.clear();
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ session, userId: session?.user?.id ?? null, role, initialising, signIn, register, signOut }),
-    [session, role, initialising, signIn, register, signOut],
+    () => ({ session, userId: session?.user?.id ?? null, role, initialising, signIn, signInCommercial, register, signOut }),
+    [session, role, initialising, signIn, signInCommercial, register, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

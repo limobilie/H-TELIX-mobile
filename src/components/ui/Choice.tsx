@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 
@@ -11,6 +12,7 @@ export function Choice({
   selected,
   onPress,
   disabled = false,
+  brut = false,
 }: {
   label: string;
   detail?: string;
@@ -19,7 +21,10 @@ export function Choice({
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** Ne pas traduire le libellé (nom de langue, nom propre). */
+  brut?: boolean;
 }) {
+  const { Tauto } = useT();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -30,8 +35,8 @@ export function Choice({
     >
       {icon ? <Icon name={icon} size={20} color={selected ? colors.otelixRed : colors.white70} /> : null}
       <View style={{ flex: 1 }}>
-        <Text style={styles.label}>{label}</Text>
-        {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+        <Text style={styles.label}>{brut ? label : Tauto(label)}</Text>
+        {detail ? <Text style={styles.detail}>{Tauto(detail)}</Text> : null}
       </View>
       {right ? <Text style={styles.right}>{right}</Text> : null}
       <Icon name={selected ? "radio-button-checked" : "radio-button-unchecked"} size={20} color={selected ? colors.otelixRed : colors.white50} />

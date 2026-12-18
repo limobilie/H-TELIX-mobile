@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CreateurDemandes } from "@/components/createur/CreateurDemandes";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -13,6 +14,7 @@ import { API_URL } from "@/lib/config";
 import { dateCourte, fcfa, nombre } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { Tr } from "@/components/ui/Tr";
 
 /** Réponse de GET /api/createur/dashboard (tous les montants sont calculés par le serveur). */
 interface Mois {
@@ -54,6 +56,8 @@ interface Tableau {
   parrainages: { id: string; hotel: string; formule: string | null; statutParrainage: string; commissionJusquau: string | null }[];
   totauxCommissions: { nbHotels: number; paiementsConfirmes: number; generees: number; enAttente: number; payees: number };
   totauxVues: { enAttenteValidation: number; valides: number; payes: number };
+  releves: { id: string; periode: string; montantFinal: number }[];
+  commissions: { id: string; hotel: string; encaisse_at: string | null; montant_du: number }[];
 }
 
 const STATUT_CREATEUR: Record<string, { label: string; color: string }> = {
@@ -103,6 +107,9 @@ export default function CreateurScreen() {
       <View style={styles.page}>
         <ScreenHeader title="Espace créateur" />
         <Message icon="video-library" title="Espace créateur" text="Connectez-vous pour suivre vos vidéos et vos gains." actionLabel="Se connecter" onAction={() => router.push("/connexion")} />
+        <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 24 }}>
+          <Button label="Devenir créateur" icon="video-library" variant="secondary" onPress={() => router.push("/inscription-createur")} />
+        </View>
       </View>
     );
   }
@@ -116,9 +123,9 @@ export default function CreateurScreen() {
           <Message
             icon="video-library"
             title="Programme OTELIX Créateur"
-            text="Publiez des vidéos, parrainez des hôtels et soyez rémunéré. L'inscription se fait sur le site OTELIX."
+            text="Publiez des vidéos, parrainez des hôtels et soyez rémunéré. Le Compte Créateur se crée avec une adresse e-mail dédiée."
             actionLabel="Devenir créateur"
-            onAction={() => WebBrowser.openBrowserAsync(`${API_URL}/createur/inscription`)}
+            onAction={() => router.push("/inscription-createur")}
           />
         ) : (
           <Message icon="error-outline" title="Tableau de bord indisponible" actionLabel="Réessayer" onAction={() => tableau.refetch()} />
@@ -142,7 +149,7 @@ export default function CreateurScreen() {
         refreshControl={<RefreshControl refreshing={tableau.isRefetching} onRefresh={() => { tableau.refetch(); }} tintColor={colors.white} />}
       >
         <View style={styles.statut}>
-          <Text style={styles.muted}>Statut du compte</Text>
+          <Text style={styles.muted}><Tr>{"Statut du compte"}</Tr></Text>
           <Text style={[styles.badge, { color: statut.color, borderColor: statut.color }]}>{statut.label}</Text>
         </View>
         {c.motifStatut ? <Text style={styles.muted}>{c.motifStatut}</Text> : null}
@@ -154,12 +161,11 @@ export default function CreateurScreen() {
             <Objectif label="Hôtels Privilège recrutés" valeur={m.nbPrivilege} max={m.objectifPrivilege} />
             <Objectif label="Hôtels Prestige recrutés" valeur={m.nbPrestige} max={m.objectifPrestige} />
             <View style={styles.rangee}>
-              <Text style={styles.muted}>Statut du mois</Text>
+              <Text style={styles.muted}><Tr>{"Statut du mois"}</Tr></Text>
               <Text style={[styles.fort, { color: STATUT_MOIS[m.statut]?.color ?? colors.white }]}>{STATUT_MOIS[m.statut]?.label ?? m.statut}</Text>
             </View>
             <Text style={styles.note}>
-              Les deux objectifs sont cumulatifs. Un hôtel compte dès que son premier abonnement est payé et confirmé. Les vues d’un mois ne sont rémunérées que si ce mois est atteint ; vos commissions de parrainage restent dues dans tous les cas.
-            </Text>
+              <Tr>{"Les deux objectifs sont cumulatifs. Un hôtel compte dès que son premier abonnement est payé et confirmé. Les vues d’un mois ne sont rémunérées que si ce mois est atteint ; vos commissions de parrainage restent dues dans tous les cas."}</Tr></Text>
           </Carte>
         ) : null}
 
@@ -179,7 +185,7 @@ export default function CreateurScreen() {
             <Stat label="Rémunération théorique" valeur={fcfa(d.totauxVideos.remunerationTheorique)} aide="Avant contrôle des objectifs" />
           </View>
           {d.videos.length === 0 ? (
-            <Text style={styles.muted}>Aucune vidéo publiée pour le moment.</Text>
+            <Text style={styles.muted}><Tr>{"Aucune vidéo publiée pour le moment."}</Tr></Text>
           ) : (
             videos.map((v) => (
               <View key={v.id} style={styles.ligne}>
@@ -188,7 +194,7 @@ export default function CreateurScreen() {
                   {nombre(v.vuesTotales)} vues · {nombre(v.vuesEligibles)} éligibles · {nombre(v.vuesExclues)} exclues
                   {v.vuesEnAttente ? ` · ${nombre(v.vuesEnAttente)} en vérification` : ""}
                 </Text>
-                {v.remunerationSuspendue ? <Text style={[styles.muted, { color: "#fca5a5" }]}>Rémunération suspendue pour vérification</Text> : null}
+                {v.remunerationSuspendue ? <Text style={[styles.muted, { color: "#fca5a5" }]}><Tr>{"Rémunération suspendue pour vérification"}</Tr></Text> : null}
               </View>
             ))
           )}
@@ -204,7 +210,7 @@ export default function CreateurScreen() {
             Chaque nouvel hôtel qui s’inscrit avec votre code obtient {p.reductionBienvenuePct} % sur un mois de son premier abonnement. Vous touchez {p.tauxCommissionPct} % de chaque paiement encaissé pendant {p.dureeCommissionMois} mois.
           </Text>
           <View style={styles.code}>
-            <Text style={styles.muted}>Votre code</Text>
+            <Text style={styles.muted}><Tr>{"Votre code"}</Tr></Text>
             <Text style={styles.codeValeur} selectable>{c.code}</Text>
           </View>
           <Button
@@ -224,7 +230,7 @@ export default function CreateurScreen() {
             <Stat label="Payées" valeur={fcfa(d.totauxCommissions.payees)} />
           </View>
           {d.parrainages.length === 0 ? (
-            <Text style={styles.muted}>Aucun hôtel parrainé pour le moment.</Text>
+            <Text style={styles.muted}><Tr>{"Aucun hôtel parrainé pour le moment."}</Tr></Text>
           ) : (
             d.parrainages.map((h) => (
               <View key={h.id} style={styles.ligne}>
@@ -265,9 +271,16 @@ export default function CreateurScreen() {
             <Stat label="Vues — payées" valeur={fcfa(d.totauxVues.payes)} />
           </View>
           <Pressable onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/createur/tableau-de-bord`)}>
-            <Text style={styles.lien}>Relevés détaillés et contestations sur le site</Text>
+            <Text style={styles.lien}><Tr>{"Relevés détaillés sur le site"}</Tr></Text>
           </Pressable>
         </Carte>
+
+        {/* Demandes : hôtel non référencé (§5.2), contestations (§3.4) — comme le web. */}
+        <CreateurDemandes
+          releves={(d.releves ?? []).map((r) => ({ id: r.id, label: `${r.periode} · ${fcfa(r.montantFinal)}` }))}
+          commissions={(d.commissions ?? []).map((cm) => ({ id: cm.id, label: `${cm.hotel} · ${cm.encaisse_at ? dateCourte(cm.encaisse_at) : "—"} · ${fcfa(cm.montant_du)}` }))}
+          parrainages={d.parrainages.map((h) => ({ id: h.id, label: h.hotel }))}
+        />
       </ScrollView>
     </View>
   );
@@ -278,7 +291,7 @@ function Carte({ titre, icon, children }: { titre: string; icon: IconName; child
     <View style={styles.carte}>
       <View style={styles.carteHead}>
         <Icon name={icon} size={20} color="#FF4D55" />
-        <Text style={styles.carteTitre}>{titre}</Text>
+        <Text style={styles.carteTitre}><Tr>{titre}</Tr></Text>
       </View>
       {children}
     </View>
@@ -288,7 +301,7 @@ function Carte({ titre, icon, children }: { titre: string; icon: IconName; child
 function Stat({ label, valeur, aide }: { label: string; valeur: string; aide?: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statLabel}><Tr>{label}</Tr></Text>
       <Text style={styles.statValeur}>{valeur}</Text>
       {aide ? <Text style={styles.statAide}>{aide}</Text> : null}
     </View>
@@ -300,7 +313,7 @@ function Objectif({ label, valeur, max }: { label: string; valeur: number; max: 
   return (
     <View style={{ gap: 6 }}>
       <View style={styles.rangee}>
-        <Text style={styles.muted}>{label}</Text>
+        <Text style={styles.muted}><Tr>{label}</Tr></Text>
         <Text style={styles.fort}>{valeur} / {max}</Text>
       </View>
       <View style={styles.barre}>
