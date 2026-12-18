@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HotelCard } from "@/components/hotels/HotelCard";
+import { PalmaresPopup } from "@/components/hotels/PalmaresPopup";
 import { Icon } from "@/components/ui/Icon";
 import { Loading, Message } from "@/components/ui/States";
 import { useHotelCatalog } from "@/hooks/queries";
@@ -115,6 +116,7 @@ export default function HotelsScreen() {
           <Text style={styles.empty}>Aucun établissement ne correspond à votre recherche.</Text>
         }
       />
+      <PalmaresPopup />
     </View>
   );
 }

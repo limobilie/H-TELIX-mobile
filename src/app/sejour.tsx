@@ -28,7 +28,16 @@ interface StayPass {
   etage: number | null;
   dateArrivee: string | null;
   dateDepart: string | null;
+  /** Dossier d’arrivée (pièce d’identité) : null = pas encore envoyé. */
+  checkinVerifie?: "en_attente" | "valide" | "rejete" | null;
+  checkinRejetMotif?: string | null;
 }
+
+const DOSSIER: Record<string, { label: string; color: string; icon: IconName }> = {
+  en_attente: { label: "Dossier d’arrivée en cours de vérification", color: colors.amber, icon: "hourglass-top" },
+  valide: { label: "Dossier d’arrivée validé par l’établissement", color: colors.success, icon: "verified" },
+  rejete: { label: "Dossier d’arrivée à corriger", color: "#fca5a5", icon: "error-outline" },
+};
 
 const STATUTS: Record<string, { label: string; color: string }> = {
   confirmee: { label: "Confirmée", color: colors.success },
@@ -137,6 +146,24 @@ export default function SejourScreen() {
               <Text style={styles.carteTitre}>Wi-Fi de l’établissement</Text>
               <Text selectable style={styles.wifi}>{s.wifiPassword}</Text>
             </View>
+          </View>
+        ) : null}
+
+        {s.source === "reservation" && ["confirmee", "en_attente", "check_in", "en_cours"].includes(s.statut) ? (
+          <View style={styles.carte}>
+            <Icon name={s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.icon ?? "badge" : "badge"} size={22} color={s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.color ?? colors.white70 : colors.hospitalityGold} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.carteTitre}>{s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.label ?? "Dossier d’arrivée" : "Dossier d’arrivée"}</Text>
+              {s.checkinVerifie === "rejete" && s.checkinRejetMotif ? <Text style={styles.muted}>{s.checkinRejetMotif}</Text> : null}
+              {!s.checkinVerifie ? <Text style={styles.muted}>Envoyez votre pièce d’identité avant d’arriver.</Text> : null}
+            </View>
+            {s.checkinVerifie !== "valide" ? (
+              <Button
+                label={s.checkinVerifie ? "Modifier" : "Compléter"}
+                variant="secondary"
+                onPress={() => router.push({ pathname: "/dossier-arrivee", params: { reservation: s.id } })}
+              />
+            ) : null}
           </View>
         ) : null}
 

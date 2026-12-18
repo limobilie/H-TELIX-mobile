@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SignalementSheet } from "@/components/support/SignalementSheet";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -34,6 +35,7 @@ export default function VoyageurScreen() {
   const abonnement = useFeedSubscription({ travelerId: t?.id ?? null });
   const [onglet, setOnglet] = useState<Onglet>("videos");
   const [lecture, setLecture] = useState<TravelerVideo | null>(null);
+  const [signalement, setSignalement] = useState(false);
 
   if (profil.isLoading) return <Loading />;
   if (!t) {
@@ -118,6 +120,11 @@ export default function VoyageurScreen() {
         <Button label="PARTAGER" icon="share" variant="secondary" onPress={partager} style={{ flex: 1 }} />
       </View>
 
+      <Pressable onPress={() => setSignalement(true)} style={styles.signaler} accessibilityRole="button" hitSlop={6}>
+        <Icon name="flag" size={15} color={colors.white50} />
+        <Text style={styles.signalerText}>Signaler un problème</Text>
+      </Pressable>
+
       <View style={styles.onglets}>
         <OngletBtn actif={onglet === "videos"} label={`Vidéos (${t.videos.length})`} onPress={() => setOnglet("videos")} />
         <OngletBtn actif={onglet === "hotels"} label={`Séjours (${t.visitedHotels.length})`} onPress={() => setOnglet("hotels")} />
@@ -185,6 +192,7 @@ export default function VoyageurScreen() {
 
       <ScreenHeader title="" transparent />
       <VideoPlayerModal uri={lecture?.video_url ?? null} caption={lecture?.caption} onClose={() => setLecture(null)} />
+      <SignalementSheet visible={signalement} onClose={() => setSignalement(false)} profileId={t.id} />
     </View>
   );
 }
@@ -207,6 +215,8 @@ function OngletBtn({ actif, label, onPress }: { actif: boolean; label: string; o
 }
 
 const styles = StyleSheet.create({
+  signaler: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, marginTop: 2 },
+  signalerText: { color: colors.white50, fontFamily: fonts.interMedium, fontSize: 12 },
   cover: { height: 170, backgroundColor: colors.card },
   head: { alignItems: "center", marginTop: -50, gap: 6, paddingHorizontal: 20 },
   avatar: {

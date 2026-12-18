@@ -267,6 +267,8 @@ export interface MonCommentaire {
 /** GET /api/client/reviews?mes_avis=true (lignes hotel_reviews). */
 export interface MonAvis {
   id: string;
+  reservation_id?: string | null;
+  hotel_id?: string | null;
   rating_global: number;
   titre: string | null;
   commentaire: string | null;

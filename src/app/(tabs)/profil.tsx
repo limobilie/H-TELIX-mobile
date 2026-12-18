@@ -117,7 +117,10 @@ export default function ProfilScreen() {
             <Button label="Trouver un hôtel" icon="arrow-forward" onPress={() => router.push("/hotels")} />
           </View>
         ) : (
-          sejours.data!.sejours.map((s) => <Sejour key={s.id} s={s} />)
+          <>
+            {sejours.data!.sejours.slice(0, 3).map((s) => <Sejour key={s.id} s={s} />)}
+            <Button label="Ouvrir mon carnet de voyage" icon="menu-book" variant="secondary" onPress={() => router.push("/carnet")} />
+          </>
         )}
       </View>
 
@@ -127,6 +130,7 @@ export default function ProfilScreen() {
           <Button label="Pass séjour" icon="key" variant="secondary" onPress={() => router.push("/sejour")} style={{ flex: 1 }} />
           <Button label="Room service" icon="room-service" variant="secondary" onPress={() => router.push("/room-service")} style={{ flex: 1 }} />
         </View>
+        <Button label="Scanner un QR code de l’hôtel" icon="qr-code-scanner" onPress={() => router.push("/scanner")} />
         <Button label="Réserver un taxi" icon="local-taxi" variant="secondary" onPress={() => router.push("/taxi")} />
         <Button label="Lives" icon="sensors" variant="secondary" onPress={() => router.push("/lives")} />
       </View>
@@ -141,6 +145,9 @@ export default function ProfilScreen() {
           <Button label="Majordome IA" icon="support-agent" variant="secondary" onPress={() => router.push("/majordome")} style={{ flex: 1 }} />
           <Button label="Espace créateur" icon="video-library" variant="secondary" onPress={() => router.push("/createur")} style={{ flex: 1 }} />
         </View>
+        <Button label="Mes favoris" icon="favorite" variant="secondary" onPress={() => router.push("/favoris")} />
+        <Button label="Boutique STORIZ Mode" icon="shopping-bag" variant="secondary" onPress={() => router.push("/boutique")} />
+        <Button label="Mes publications" icon="video-library" variant="secondary" onPress={() => router.push("/mes-videos")} />
         <Button label="Paramètres et compte" icon="settings" variant="secondary" onPress={() => router.push("/compte")} />
       </View>
 

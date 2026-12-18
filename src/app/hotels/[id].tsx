@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvisSheet } from "@/components/hotels/AvisSheet";
@@ -16,7 +16,8 @@ import { useFeedSubscription } from "@/hooks/useFeedSubscription";
 import { useHotelDetail, useHotelStats, useHotelVideos, type HotelVideo } from "@/hooks/queries";
 import { api, qs } from "@/lib/api";
 import { API_URL } from "@/lib/config";
-import { nombre } from "@/lib/format";
+import { capitaliser, nombre } from "@/lib/format";
+import { noterConsultation } from "@/lib/historique";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 
@@ -46,6 +47,21 @@ export default function HotelScreen() {
       (await api<{ reservationId: string | null }>(`/api/client/reviews${qs({ eligible_for_hotel: hotel!.id })}`)).reservationId,
   });
 
+  // Historique local des établissements consultés (onglet Historique des favoris).
+  useEffect(() => {
+    if (!hotel?.id) return;
+    const tarifs = (hotel.chambres ?? []).map((c) => c.tarif_nuit ?? 0).filter((t) => t > 0);
+    noterConsultation({
+      hotelId: hotel.id,
+      nom: hotel.nom,
+      ville: hotel.ville,
+      pays: hotel.pays,
+      coverUrl: hotel.cover_url ?? hotel.gallery?.[0] ?? null,
+      etoiles: hotel.etoiles,
+      minTarif: tarifs.length > 0 ? Math.min(...tarifs) : null,
+    });
+  }, [hotel]);
+
   if (isLoading) return <Loading />;
   if (isError || !hotel) {
     return (
@@ -59,6 +75,10 @@ export default function HotelScreen() {
   const banniere = hotel.cover_url ?? hotel.gallery?.[0] ?? null;
   const lieu = [hotel.quartier, hotel.ville, hotel.pays].filter(Boolean).join(", ");
   const tuile = (width - 4) / 3;
+  // Chambres proposées à la réservation, de la moins chère à la plus chère.
+  const chambres = [...(hotel.chambres ?? [])]
+    .filter((c) => (c.tarif_nuit ?? 0) > 0)
+    .sort((a, b) => (a.tarif_nuit ?? 0) - (b.tarif_nuit ?? 0));
 
   const partager = () =>
     Share.share({ message: `Découvrez ${hotel.nom} sur OTELIX\n${API_URL}/hotels/${hotel.id}` }).catch(() => {});
@@ -128,6 +148,34 @@ export default function HotelScreen() {
             <Button label="Donner mon avis sur mon séjour" icon="rate-review" variant="secondary" onPress={() => setAvisOuvert(true)} style={{ alignSelf: "stretch", marginTop: 10 }} />
           ) : null}
         </View>
+
+        {chambres.length > 0 ? (
+          <View style={{ marginTop: 22, gap: 10 }}>
+            <Text style={styles.sectionTitre}>Chambres</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+              {chambres.map((c) => {
+                const dispo = c.statut === "libre" || c.statut === "nettoyage";
+                return (
+                  <Pressable key={c.id} onPress={() => router.push(`/chambres/${c.id}`)} style={styles.chambre}>
+                    <View style={styles.chambreImg}>
+                      {c.photo_url ? (
+                        <Image source={{ uri: c.photo_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                      ) : (
+                        <Icon name="bed" size={28} color={colors.white20} />
+                      )}
+                      {!dispo ? <Text style={styles.chambreIndispo}>Non disponible</Text> : null}
+                    </View>
+                    <View style={{ padding: 10, gap: 2 }}>
+                      <Text style={styles.chambreNom} numberOfLines={1}>{capitaliser(c.type.replace(/[-_]/g, " "))}</Text>
+                      {c.capacite ? <Text style={styles.chambreInfo}>{c.capacite} pers.{c.surface ? ` · ${c.surface} m²` : ""}</Text> : null}
+                      {c.tarif_nuit ? <Text style={styles.chambrePrix}>{nombre(c.tarif_nuit)} FCFA <Text style={styles.chambreInfo}>/ nuit</Text></Text> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {videos.length > 0 ? (
           <View style={styles.grid}>
@@ -248,6 +296,13 @@ function Ligne({ icon, text, onPress }: { icon: "location-on" | "phone" | "mail"
 }
 
 const styles = StyleSheet.create({
+  sectionTitre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 18, paddingHorizontal: 16 },
+  chambre: { width: 190, borderRadius: 14, overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },
+  chambreImg: { height: 120, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
+  chambreIndispo: { position: "absolute", top: 8, left: 8, color: colors.white, backgroundColor: "rgba(0,0,0,0.65)", fontFamily: fonts.interSemiBold, fontSize: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: "hidden" },
+  chambreNom: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 14 },
+  chambreInfo: { color: colors.white60, fontFamily: fonts.inter, fontSize: 12 },
+  chambrePrix: { color: colors.white, fontFamily: fonts.interBold, fontSize: 14, marginTop: 2 },
   round: {
     width: 38,
     height: 38,

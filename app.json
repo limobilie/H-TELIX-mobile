@@ -46,6 +46,15 @@
           "microphonePermission": "OTELIX utilise le micro pour enregistrer le son de vos vidéos."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "OTELIX utilise la caméra pour scanner les QR codes de votre hôtel (chambre, arrivée, départ) et filmer vos vidéos de séjour.",
+          "microphonePermission": "OTELIX utilise le micro pour enregistrer le son de vos vidéos.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc"
     ],
