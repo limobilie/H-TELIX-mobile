@@ -299,3 +299,21 @@ export function useNotifsLues() {
   }, []);
   return { lues, marquer };
 }
+
+/* ───────────────────────── Conciergerie ───────────────────────── */
+
+/**
+ * Traitement d'une demande client (web/app/admin/conciergerie-support) :
+ * statut et note interne seulement — contrairement à la page Maintenance,
+ * le site ne libère pas la chambre ici.
+ */
+export function useTraiterDemande(hotelId: string | null | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, statut, notes }: { id: string; statut: StatutTicket; notes: string }) => {
+      const { error } = await supabase.from("tickets_maintenance").update({ statut, notes: notes.trim() || null }).eq("id", id);
+      if (error) throw new Error("Erreur lors de la mise à jour.");
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pro", "maintenance", hotelId] }),
+  });
+}

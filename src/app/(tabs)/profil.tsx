@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BoutonCadre, CADRE } from "@/components/ui/BoutonCadre";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Loading, Message } from "@/components/ui/States";
@@ -50,7 +51,7 @@ export default function ProfilScreen() {
           onAction={() => router.push("/connexion")}
         />
         <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + TAB_BAR_HEIGHT + 24 }}>
-          <Button label="À propos d'OTELIX" icon="info-outline" variant="secondary" onPress={() => router.push("/a-propos")} />
+          <BoutonCadre label="À propos d'OTELIX" icon="info-outline" onPress={() => router.push("/a-propos")} />
         </View>
       </View>
     );
@@ -99,18 +100,18 @@ export default function ProfilScreen() {
 
       {p ? (
         <View style={styles.stats}>
-          <Stat valeur={nombre(p.nbSejours)} label="Séjours" />
-          <Stat valeur={nombre(p.bonusPoints)} label="Points" />
-          <Stat valeur={nombre(sejours.data?.villes.length ?? 0)} label="Villes" />
+            <Stat icone="hotel" valeur={nombre(p.nbSejours)} label="Séjours" />
+            <Separateur />
+            <Stat icone="stars" valeur={nombre(p.bonusPoints)} label="Points" />
+            <Separateur />
+            <Stat icone="location-city" valeur={nombre(sejours.data?.villes.length ?? 0)} label="Villes" />
         </View>
       ) : null}
 
       {estPro ? (
-        <Pressable style={styles.pro} onPress={() => router.push((accueilPro(role) ?? "/pro") as never)} accessibilityRole="button">
-          <Icon name="work-outline" size={18} color={colors.hospitalityGold} />
-          <Text style={styles.proText}><Tr>{"Mon espace professionnel"}</Tr></Text>
-          <Text style={styles.proLink}><Tr>{"Ouvrir"}</Tr></Text>
-        </Pressable>
+        <View style={styles.pro}>
+          <BoutonCadre label="Mon espace professionnel" icon="work-outline" onPress={() => router.push((accueilPro(role) ?? "/pro") as never)} />
+        </View>
       ) : null}
 
       <View style={styles.section}>
@@ -125,57 +126,59 @@ export default function ProfilScreen() {
         ) : (
           <>
             {sejours.data!.sejours.slice(0, 3).map((s) => <Sejour key={s.id} s={s} />)}
-            <Button label="Ouvrir mon carnet de voyage" icon="menu-book" variant="secondary" onPress={() => router.push("/carnet")} />
+            <BoutonCadre label="Ouvrir mon carnet de voyage" icon="menu-book" onPress={() => router.push("/carnet")} />
           </>
         )}
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}><Tr>{"Mon séjour"}</Tr></Text>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button label="Pass séjour" icon="key" variant="secondary" onPress={() => router.push("/sejour")} style={{ flex: 1 }} />
-          <Button label="Room service" icon="room-service" variant="secondary" onPress={() => router.push("/room-service")} style={{ flex: 1 }} />
-        </View>
+        <BoutonCadre label="Pass séjour" icon="key" onPress={() => router.push("/sejour")} />
+        <BoutonCadre label="Room service" icon="room-service" onPress={() => router.push("/room-service")} />
+        <BoutonCadre label="Réserver un taxi" icon="local-taxi" onPress={() => router.push("/taxi")} />
+        <BoutonCadre label="Lives" icon="sensors" onPress={() => router.push("/lives")} />
         <Button label="Scanner un QR code de l’hôtel" icon="qr-code-scanner" onPress={() => router.push("/scanner")} />
-        <Button label="Réserver un taxi" icon="local-taxi" variant="secondary" onPress={() => router.push("/taxi")} />
-        <Button label="Lives" icon="sensors" variant="secondary" onPress={() => router.push("/lives")} />
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}><Tr>{"Mon compte"}</Tr></Text>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button label={cadeaux.total > 0 ? `Cadeaux (${cadeaux.total})` : "Cadeaux"} icon="redeem" variant="secondary" onPress={() => router.push("/cadeaux")} style={{ flex: 1 }} />
-          <Button label="Statistiques" icon="insights" variant="secondary" onPress={() => router.push("/depenses")} style={{ flex: 1 }} />
-        </View>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button label="Majordome IA" icon="support-agent" variant="secondary" onPress={() => router.push("/majordome")} style={{ flex: 1 }} />
-          <Button label="Espace créateur" icon="video-library" variant="secondary" onPress={() => router.push("/createur")} style={{ flex: 1 }} />
-        </View>
-        <Button label="Mes favoris" icon="favorite" variant="secondary" onPress={() => router.push("/favoris")} />
-        <Button label="Boutique STORIZ Mode" icon="shopping-bag" variant="secondary" onPress={() => router.push("/boutique")} />
-        <Button label="Mes publications" icon="video-library" variant="secondary" onPress={() => router.push("/mes-videos")} />
-        <Button label="Paramètres et compte" icon="settings" variant="secondary" onPress={() => router.push("/compte")} />
-        <Button label="À propos d'OTELIX" icon="info-outline" variant="secondary" onPress={() => router.push("/a-propos")} />
+        <BoutonCadre label={cadeaux.total > 0 ? `Cadeaux (${cadeaux.total})` : "Cadeaux"} icon="redeem" onPress={() => router.push("/cadeaux")} />
+        <BoutonCadre label="Statistiques" icon="insights" onPress={() => router.push("/depenses")} />
+        <BoutonCadre label="Majordome IA" icon="support-agent" onPress={() => router.push("/majordome")} />
+        <BoutonCadre label="Espace créateur" icon="video-library" onPress={() => router.push("/createur")} />
+        <BoutonCadre label="Mes favoris" icon="favorite" onPress={() => router.push("/favoris")} />
+        <BoutonCadre label="Boutique STORIZ Mode" icon="shopping-bag" onPress={() => router.push("/boutique")} />
+        <BoutonCadre label="Mes publications" icon="video-library" onPress={() => router.push("/mes-videos")} />
+        <BoutonCadre label="Paramètres et compte" icon="settings" onPress={() => router.push("/compte")} />
+        <BoutonCadre label="À propos d'OTELIX" icon="info-outline" onPress={() => router.push("/a-propos")} />
       </View>
 
       <View style={styles.section}>
-        <Button label="Voir mon profil public" variant="secondary" icon="public" onPress={() => session.user.id && router.push(`/voyageurs/${session.user.id}`)} />
+        <BoutonCadre label="Voir mon profil public" icon="public" onPress={() => { if (session.user.id) router.push(`/voyageurs/${session.user.id}`); }} />
       </View>
 
       <View style={styles.section}>
-        <Button label="Se déconnecter" variant="secondary" icon="logout" onPress={deconnexion} />
+        <BoutonCadre label="Se déconnecter" icon="logout" onPress={deconnexion} />
       </View>
     </ScrollView>
   );
 }
 
-function Stat({ valeur, label }: { valeur: string; label: string }) {
+function Stat({ icone, valeur, label }: { icone: "hotel" | "stars" | "location-city"; valeur: string; label: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue}>{valeur}</Text>
+      <View style={styles.statIcone}>
+        <Icon name={icone} size={18} color={CADRE.icone} />
+      </View>
+      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{valeur}</Text>
       <Text style={styles.statLabel}><Tr>{label}</Tr></Text>
     </View>
   );
+}
+
+/** Filet vertical entre deux chiffres. */
+function Separateur() {
+  return <View style={styles.separateur} />;
 }
 
 function Sejour({ s }: { s: SejourTimeline }) {
@@ -224,13 +227,24 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 34 },
   name: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 22, marginTop: 6, textAlign: "center" },
   tier: { color: colors.hospitalityGold, fontFamily: fonts.interSemiBold, fontSize: 13, textTransform: "capitalize" },
-  stats: { flexDirection: "row", marginHorizontal: 16, marginTop: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },
-  stat: { flex: 1, alignItems: "center", paddingVertical: 14 },
-  statValue: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 20 },
-  statLabel: { color: colors.white50, fontFamily: fonts.inter, fontSize: 12 },
-  pro: { flexDirection: "row", alignItems: "center", gap: 8, margin: 16, marginBottom: 0, padding: 12, borderRadius: 12, backgroundColor: "rgba(201,148,58,0.12)" },
-  proText: { flex: 1, color: colors.white85, fontFamily: fonts.inter, fontSize: 13 },
-  proLink: { color: colors.hospitalityGold, fontFamily: fonts.interBold, fontSize: 13 },
+  // Mêmes couleurs que les cartes de l'écran Notifications (CADRE).
+  stats: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    marginTop: 18,
+    borderRadius: 20,
+    backgroundColor: CADRE.fond,
+    borderWidth: 1,
+    borderColor: CADRE.bordure,
+    paddingVertical: 16,
+  },
+  stat: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 6 },
+  statIcone: { width: 36, height: 36, borderRadius: 18, backgroundColor: CADRE.pastille, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  statValue: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 24 },
+  statLabel: { color: colors.white50, fontFamily: fonts.interSemiBold, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase" },
+  separateur: { width: 1, alignSelf: "stretch", marginVertical: 4, backgroundColor: colors.white08 },
+  pro: { marginHorizontal: 16, marginTop: 16 },
   section: { paddingHorizontal: 16, marginTop: 24, gap: 12 },
   sectionTitle: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 18 },
   vide: { gap: 12, alignItems: "flex-start" },

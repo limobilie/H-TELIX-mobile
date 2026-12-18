@@ -419,9 +419,9 @@ export type DemandeBorne = {
   facture_ref: string | null;
 };
 
-type ChampsPhotos = Partial<Record<"cni_photo_recto" | "cni_photo_verso" | "face_photo_front" | "face_photo_left" | "face_photo_right", string | null>>;
+export type ChampsPhotos = Partial<Record<"cni_photo_recto" | "cni_photo_verso" | "face_photo_front" | "face_photo_left" | "face_photo_right", string | null>>;
 
-function photosDe(p: ChampsPhotos) {
+export function photosDe(p: ChampsPhotos) {
   return [
     { url: p.cni_photo_recto, libelle: "CNI recto" },
     { url: p.cni_photo_verso, libelle: "CNI verso" },

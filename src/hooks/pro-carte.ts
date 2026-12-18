@@ -1,8 +1,8 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as ImagePicker from "expo-image-picker";
 import type { IconName } from "@/components/ui/Icon";
-import { ApiError, api, apiEnvoyerImage } from "@/lib/api";
+import { api } from "@/lib/api";
+import { choisirPhotoHotel } from "@/lib/photoHotel";
 import { supabase } from "@/lib/supabase";
 import { useTempsReel } from "./pro";
 
@@ -136,21 +136,7 @@ export function useActionsCarte(type: TypeCarte, hotelId: string | null | undefi
 
   /** Photo (3 Mo max comme le web), envoyée dans le dossier de l'hôtel. */
   const photo = useMutation({
-    mutationFn: async () => {
-      if (!hotelId) throw new Error("Établissement introuvable.");
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) throw new ApiError("Autorisez l'accès à vos photos.", 0);
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
-      if (r.canceled || !r.assets[0]) return null;
-      const a = r.assets[0];
-      if (a.fileSize && a.fileSize > 3 * 1024 * 1024) throw new ApiError("Max 3 Mo.", 0);
-      const res = await apiEnvoyerImage<{ url?: string; error?: string }>("/api/hotel/upload", a, {
-        storagePath: `hotels/${hotelId}/${conf.dossier}/${type === "spa" ? "soin" : "menu"}-${Date.now()}.jpg`,
-        bucket: "hotel-images",
-      });
-      if (!res.url) throw new Error(res.error || "Erreur upload");
-      return res.url;
-    },
+    mutationFn: () => choisirPhotoHotel(hotelId, `${conf.dossier}/${type === "spa" ? "soin" : "menu"}`, 3),
   });
 
   return { enregistrer, disponibilite, supprimer, photo };
