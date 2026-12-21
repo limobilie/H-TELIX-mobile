@@ -10,7 +10,7 @@ import { Icon, type IconName } from "./Icon";
  */
 export const CADRE = {
   fond: colors.surface,
-  bordure: "rgba(0, 229, 122, 0.4)",
+  bordure: "rgba(233, 240, 236, 0.4)",
   pastille: "rgba(229,0,10,0.12)",
   icone: colors.otelixRed,
 } as const;

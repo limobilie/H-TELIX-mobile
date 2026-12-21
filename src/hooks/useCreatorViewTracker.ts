@@ -61,5 +61,13 @@ export function useCreatorViewTracker({ videoId, enabled, isActive }: { videoId?
     [enabled, isActive],
   );
 
-  return { onTimeUpdate };
+  /** Photos de voyageurs : durée d'affichage ajoutée d'un bloc (addSeconds du web). */
+  const addSeconds = useCallback(
+    (secondes: number) => {
+      if (enabled && secondes > 0) regarde.current += secondes;
+    },
+    [enabled],
+  );
+
+  return { onTimeUpdate, addSeconds };
 }

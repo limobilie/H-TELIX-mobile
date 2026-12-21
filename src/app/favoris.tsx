@@ -1,34 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { Stars } from "@/components/ui/Stars";
-import { api, qs } from "@/lib/api";
 import { capitaliser, dateCourte, nombre } from "@/lib/format";
 import { effacerHistorique, lireHistorique, type HotelConsulte } from "@/lib/historique";
-import { getVisitorId } from "@/lib/visitor";
-import { useAuth } from "@/providers/AuthProvider";
+import { useCoupsDeCoeur } from "@/hooks/queries";
 import { colors, fonts } from "@/theme";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
 
 type Onglet = "likes" | "recent";
-
-interface CoupDeCoeur {
-  hotelId: string;
-  nom: string;
-  ville: string;
-  pays: string;
-  logoUrl: string | null;
-  coverUrl: string | null;
-  etoiles: number | null;
-  minTarif: number | null;
-  likedAt: string;
-}
 
 /** Ligne commune aux deux onglets. */
 interface LigneHotel {
@@ -52,17 +37,11 @@ interface LigneHotel {
  */
 export default function FavorisScreen() {
   const insets = useSafeAreaInsets();
-  const { userId } = useAuth();
-  const [onglet, setOnglet] = useState<Onglet>("likes");
+  const params = useLocalSearchParams<{ onglet?: string }>();
+  const [onglet, setOnglet] = useState<Onglet>(params.onglet === "recent" ? "recent" : "likes");
   const [historique, setHistorique] = useState<HotelConsulte[]>([]);
 
-  const likes = useQuery({
-    queryKey: ["favoris", "likes", userId],
-    queryFn: async () => {
-      const visitorId = await getVisitorId();
-      return (await api<{ hotels: CoupDeCoeur[] }>(`/api/feed/likes${qs({ mine: "true", visitorId })}`)).hotels ?? [];
-    },
-  });
+  const likes = useCoupsDeCoeur();
 
   // Relu à chaque retour sur l'écran : une fiche consultée entre-temps y apparaît.
   useFocusEffect(

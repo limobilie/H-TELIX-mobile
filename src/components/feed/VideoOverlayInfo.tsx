@@ -21,14 +21,22 @@ function nomVoyageur(brut: string): string {
   return parts.slice(0, 2).join(" ");
 }
 
+/**
+ * Nom de l'auteur affiché sur le flux (et sur l'écran de fin) : nom complet
+ * pour un voyageur, jamais le @username ; nom de l'établissement sinon.
+ */
+export function nomAffiche(item: HotelFeedItem): string {
+  return item.authorType === "client"
+    ? nomVoyageur(item.authorName || (item.authorHandle && !item.authorHandle.startsWith("@") ? item.authorHandle : "") || item.nom)
+    : (item.nom || item.authorHandle || "").replace(/^@/, "");
+}
+
 export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom: number }) {
   const isClient = item.authorType === "client";
   const isHotel = item.authorType === "hotel";
   const isPartner = item.authorType === "partenaire" || item.authorType === "superadmin";
 
-  const displayName = isClient
-    ? nomVoyageur(item.authorName || (item.authorHandle && !item.authorHandle.startsWith("@") ? item.authorHandle : "") || item.nom)
-    : (item.nom || item.authorHandle || "").replace(/^@/, "");
+  const displayName = nomAffiche(item);
 
   const lieu = isClient
     ? item.nom && item.nom.toLowerCase() !== displayName.toLowerCase()

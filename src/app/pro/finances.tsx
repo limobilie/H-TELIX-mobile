@@ -8,7 +8,6 @@ import { Tr } from "@/components/ui/Tr";
 import { useHotelPro } from "@/hooks/pro";
 import { OPERATEURS_VERSEMENT, STATUTS_VERSEMENT, useFinancesHotel } from "@/hooks/pro-finances";
 import { ApiError } from "@/lib/api";
-import { hrefWeb } from "@/lib/espaces";
 import { dateCourte, fcfa } from "@/lib/format";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
@@ -76,7 +75,7 @@ export default function FinancesScreen() {
             />
             <Kpi libelle="Commission OTELIX" valeur={fcfa(s.totalCommissionsOtelix)} couleur={colors.otelixRed} />
           </View>
-          <Button label="Consulter le grand livre" icon="percent" variant="secondary" onPress={() => router.push(hrefWeb("/admin/commissions", "Commissions") as never)} />
+          <Button label="Consulter le grand livre" icon="percent" variant="secondary" onPress={() => router.push("/pro/commissions" as never)} />
 
           {d.payoutsEchoues.length ? (
             <View style={[stylesPro.carte, { borderColor: "#EF4444" }]}>

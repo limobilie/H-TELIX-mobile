@@ -15,3 +15,13 @@ export function pointsEnFcfa(points: number): number {
 export function pointsAvantConversion(points: number): number {
   return Math.max(0, MIN_POINTS - Math.max(0, points));
 }
+
+/** Valeur brute des points au taux officiel (sans seuil, non arrondie) — pointsValueFcfa du web. */
+export function pointsValeurFcfa(points: number): number {
+  return Math.max(0, points) * FCFA_PAR_POINT;
+}
+
+/** Montant FCFA à une décimale maximum (ex. 2,5) — formatFcfa du web. */
+export function formatFcfa(valeur: number): string {
+  return valeur.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+}

@@ -1,4 +1,6 @@
 import { API_URL } from "./config";
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import { supabase } from "./supabase";
 
 export class ApiError extends Error {
@@ -49,6 +51,54 @@ export async function api<T = unknown>(path: string, { method = "GET", body, sig
   return json as T;
 }
 
+/**
+ * Télécharge un PDF produit par une route /api/* du web (ex. POST
+ * /api/finance/recu) puis ouvre la feuille de partage du téléphone.
+ */
+export async function apiPartagerPdf(path: string, body: unknown, nomFichier: string): Promise<void> {
+  return apiPartagerFichier(path, { method: "POST", body, nomFichier, mime: "application/pdf", extension: "pdf", uti: "com.adobe.pdf" });
+}
+
+/**
+ * Télécharge un fichier produit par une route /api/* du web (PDF, CSV…),
+ * l'écrit dans le cache puis ouvre la feuille de partage du téléphone.
+ */
+export async function apiPartagerFichier(
+  path: string,
+  o: { method?: "GET" | "POST"; body?: unknown; nomFichier: string; mime: string; extension: string; uti?: string },
+): Promise<void> {
+  const headers: Record<string, string> = { Accept: o.mime };
+  if (o.body !== undefined) headers["Content-Type"] = "application/json";
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: o.method ?? "GET",
+      headers,
+      body: o.body === undefined ? undefined : JSON.stringify(o.body),
+    });
+  } catch {
+    throw new ApiError("Connexion impossible. Vérifiez votre réseau.", 0);
+  }
+  if (!res.ok) {
+    const json: unknown = await res.json().catch(() => null);
+    const message =
+      json && typeof json === "object" && "error" in json && typeof (json as { error: unknown }).error === "string"
+        ? (json as { error: string }).error
+        : `Erreur ${res.status}`;
+    throw new ApiError(message, res.status, json);
+  }
+  const octets = new Uint8Array(await res.arrayBuffer());
+  const nom = o.nomFichier.replace(/[^\w.-]+/g, "-");
+  const fichier = new File(Paths.cache, nom.endsWith(`.${o.extension}`) ? nom : `${nom}.${o.extension}`);
+  if (fichier.exists) fichier.delete();
+  fichier.create();
+  fichier.write(octets);
+  await Sharing.shareAsync(fichier.uri, { mimeType: o.mime, UTI: o.uti, dialogTitle: nom });
+}
+
 /** Construit une chaîne de requête en ignorant les valeurs vides. */
 export function qs(params: Record<string, string | number | null | undefined>): string {
   const parts = Object.entries(params)
@@ -69,8 +119,17 @@ export async function apiEnvoyerImage<T = unknown>(
   const form = new FormData();
   const type = image.mimeType || "image/jpeg";
   const nom = image.fileName || `photo.${type.split("/")[1] || "jpg"}`;
-  // React Native : un fichier se joint sous la forme { uri, name, type }.
-  form.append("file", { uri: image.uri, name: nom, type } as unknown as Blob);
+  // SDK 58 : le fetch global est expo/fetch, qui refuse l'ancienne forme
+  // React Native { uri, name, type } (l'envoi échouait avant même d'atteindre
+  // le serveur, d'où « Vérifiez votre réseau »). On joint donc une pièce qui
+  // fournit ses octets : expo/fetch lit name, type et bytes().
+  let octets: Uint8Array;
+  try {
+    octets = await new File(image.uri).bytes();
+  } catch {
+    throw new ApiError("Impossible de lire cette image. Choisissez-en une autre.", 0);
+  }
+  form.append("file", { name: nom, type, size: octets.byteLength, bytes: async () => octets } as unknown as Blob);
   for (const [k, v] of Object.entries(champs)) form.append(k, v);
 
   const headers: Record<string, string> = { Accept: "application/json" };

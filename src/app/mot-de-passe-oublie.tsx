@@ -22,8 +22,9 @@ const message = (e: unknown) => (e instanceof ApiError ? e.message : ERREUR);
  */
 export default function MotDePasseOublieScreen() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ email?: string }>();
-  const [etape, setEtape] = useState<Etape>("email");
+  // etape=code : le code vient d'être envoyé depuis les Paramètres (même parcours que le web).
+  const params = useLocalSearchParams<{ email?: string; etape?: string }>();
+  const [etape, setEtape] = useState<Etape>(params.etape === "code" && params.email ? "code" : "email");
   const [email, setEmail] = useState(params.email ?? "");
   const [code, setCode] = useState("");
   const [resetToken, setResetToken] = useState("");

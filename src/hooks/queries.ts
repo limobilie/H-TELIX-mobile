@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api, ApiError, qs } from "@/lib/api";
 import { capitaliser } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
+import { getVisitorId } from "@/lib/visitor";
 import type {
+  CoupDeCoeur,
   Abonnement,
   BonusSolde,
   CatalogHotel,
@@ -256,6 +258,18 @@ export function useMesAvis(enabled = true) {
 }
 
 /** Établissements suivis (table feed_subscriptions, GET /api/feed/favorites?list=true). */
+/** Coups de cœur du voyageur (écran Favoris et compteur des Paramètres). */
+export function useCoupsDeCoeur() {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["favoris", "likes", userId],
+    queryFn: async () => {
+      const visitorId = await getVisitorId();
+      return (await api<{ hotels: CoupDeCoeur[] }>(`/api/feed/likes${qs({ mine: "true", visitorId })}`)).hotels ?? [];
+    },
+  });
+}
+
 export function useMesAbonnements(enabled = true) {
   const { userId } = useAuth();
   return useQuery({

@@ -220,6 +220,21 @@ export interface TravelerPublicProfile {
   followingCount?: number;
   visitedHotels: TravelerVisitedHotel[];
   videos: TravelerVideo[];
+  /** Vidéos masquées : renvoyées par le serveur au propriétaire du profil seulement. */
+  hiddenVideos?: TravelerHiddenVideo[];
+}
+
+/** Vidéo masquée du propriétaire (GET /api/traveler/[id], vue propriétaire). */
+export interface TravelerHiddenVideo {
+  id: string;
+  video_url: string;
+  caption: string | null;
+  hotel_id: string | null;
+  hotel_nom: string | null;
+  created_at: string;
+  status_reason: string | null;
+  hidden_at: string | null;
+  canRestore: boolean;
 }
 
 /** GET /api/client/bonus — solde réel et historique des points. */
@@ -243,12 +258,27 @@ export interface BonusSolde {
   transactions: BonusTransaction[];
 }
 
+/** GET /api/feed/likes?mine=true — établissements dont le voyageur a aimé une vidéo. */
+export interface CoupDeCoeur {
+  hotelId: string;
+  nom: string;
+  ville: string;
+  pays: string;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  etoiles: number | null;
+  minTarif: number | null;
+  likedAt: string;
+}
+
 /** GET /api/client/bonus/dot — grattages « point rouge » (1 par réservation confirmée). */
 export interface PointRouge {
   canScratch: boolean;
   available: number;
   scratchesDone?: number;
   actionsDone?: number;
+  /** Actions qui donnent un grattage (libellés du serveur). */
+  actions?: { key: string; label: string; count: number }[];
 }
 
 /** GET /api/client/analytics?period=… */

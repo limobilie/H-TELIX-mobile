@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import type { IconName } from "@/components/ui/Icon";
 
 /**
@@ -43,7 +44,7 @@ export type Espace = { titre: string; accueil: string; modules: Module[] };
 /** Reprend NAV_ADMIN (web/lib/design-tokens.ts), dans le même ordre. */
 const MODULES_HOTEL: Module[] = [
   { libelle: "Dashboard", icone: "dashboard", chemin: "/admin/dashboard", ecran: "/pro/hotel" },
-  { libelle: "Mon Établissement", icone: "store", chemin: "/admin/mon-etablissement" },
+  { libelle: "Mon Établissement", icone: "store", chemin: "/admin/mon-etablissement", ecran: "/pro/etablissement" },
   { libelle: "Réservations", icone: "calendar-month", chemin: "/admin/reservations", ecran: "/pro/reservations" },
   { libelle: "Abonnement", icone: "groups", chemin: "/admin/abonnement" },
   { libelle: "OTELIX Exchange", icone: "swap-horiz", chemin: "/admin/exchange" },
@@ -58,8 +59,8 @@ const MODULES_HOTEL: Module[] = [
   { libelle: "Facturation", icone: "receipt-long", chemin: "/admin/facturation", ecran: "/pro/facturation", pro: true },
   { libelle: "Finances & Payouts", icone: "payments", chemin: "/admin/finances", ecran: "/pro/finances", pro: true },
   { libelle: "Paiements", icone: "account-balance-wallet", chemin: "/admin/paiements", ecran: "/pro/paiements" },
-  { libelle: "Commissions", icone: "percent", chemin: "/admin/commissions" },
-  { libelle: "QR Codes", icone: "qr-code-2", chemin: "/admin/qr-codes" },
+  { libelle: "Commissions", icone: "percent", chemin: "/admin/commissions", ecran: "/pro/commissions" },
+  { libelle: "QR Codes", icone: "qr-code-2", chemin: "/admin/qr-codes", ecran: "/pro/qr-codes" },
   { libelle: "Check-ins", icone: "how-to-reg", chemin: "/admin/check-ins", ecran: "/pro/check-ins" },
   { libelle: "Conciergerie", icone: "support-agent", chemin: "/admin/conciergerie-support", ecran: "/pro/conciergerie", demo: true },
   { libelle: "Personnel", icone: "group", chemin: "/admin/personnel", ecran: "/pro/personnel", pro: true },
@@ -68,7 +69,7 @@ const MODULES_HOTEL: Module[] = [
   { libelle: "Notifications", icone: "notifications", chemin: "/admin/notifications", ecran: "/pro/notifications" },
   { libelle: "Sécurité", icone: "security", chemin: "/admin/securite", demo: true },
   { libelle: "Favoris", icone: "favorite", chemin: "/admin/favoris" },
-  { libelle: "Paramètres", icone: "settings", chemin: "/admin/parametres" },
+  { libelle: "Paramètres", icone: "settings", chemin: "/admin/parametres", ecran: "/pro/parametres" },
   { libelle: "Support", icone: "help-outline", chemin: "/admin/support", ecran: "/pro/support" },
   { libelle: "Yield Management", icone: "trending-up", chemin: "/ia/yield" },
   { libelle: "Revenue & Tarifs", icone: "attach-money", chemin: "/ia/revenue" },
@@ -85,20 +86,20 @@ const ESPACES: Record<string, Espace> = {
     titre: "Superadmin",
     accueil: "/superadmin/dashboard",
     modules: [
-      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/superadmin/dashboard" },
-      { libelle: "Hôtels", icone: "apartment", chemin: "/superadmin/hotels" },
-      { libelle: "Inscriptions", icone: "how-to-reg", chemin: "/superadmin/inscriptions" },
-      { libelle: "Utilisateurs", icone: "people", chemin: "/superadmin/utilisateurs" },
-      { libelle: "Paiements", icone: "payments", chemin: "/superadmin/paiements" },
-      { libelle: "Finances", icone: "account-balance", chemin: "/superadmin/finances" },
-      { libelle: "Abonnements", icone: "card-membership", chemin: "/superadmin/abonnements" },
-      { libelle: "Commerciaux", icone: "badge", chemin: "/superadmin/commerciaux" },
-      { libelle: "Créateurs", icone: "video-library", chemin: "/superadmin/createurs" },
-      { libelle: "Modération", icone: "gavel", chemin: "/superadmin/moderation" },
-      { libelle: "Signalements", icone: "report", chemin: "/superadmin/signalements" },
-      { libelle: "Support", icone: "support-agent", chemin: "/superadmin/support" },
-      { libelle: "Analytiques", icone: "insights", chemin: "/superadmin/analytiques" },
-      { libelle: "Paramètres", icone: "settings", chemin: "/superadmin/parametres" },
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/superadmin/dashboard", ecran: "/pro/superadmin/dashboard" },
+      { libelle: "Hôtels", icone: "apartment", chemin: "/superadmin/hotels", ecran: "/pro/superadmin/hotels" },
+      { libelle: "Inscriptions", icone: "how-to-reg", chemin: "/superadmin/inscriptions", ecran: "/pro/superadmin/inscriptions" },
+      { libelle: "Utilisateurs", icone: "people", chemin: "/superadmin/utilisateurs", ecran: "/pro/superadmin/utilisateurs" },
+      { libelle: "Paiements", icone: "payments", chemin: "/superadmin/paiements", ecran: "/pro/superadmin/paiements" },
+      { libelle: "Finances", icone: "account-balance", chemin: "/superadmin/finances", ecran: "/pro/superadmin/finances" },
+      { libelle: "Abonnements", icone: "card-membership", chemin: "/superadmin/abonnements", ecran: "/pro/superadmin/abonnements" },
+      { libelle: "Commerciaux", icone: "badge", chemin: "/superadmin/commerciaux", ecran: "/pro/superadmin/commerciaux" },
+      { libelle: "Créateurs", icone: "video-library", chemin: "/superadmin/createurs", ecran: "/pro/superadmin/createurs" },
+      { libelle: "Modération", icone: "gavel", chemin: "/superadmin/moderation", ecran: "/pro/superadmin/moderation" },
+      { libelle: "Signalements", icone: "report", chemin: "/superadmin/signalements", ecran: "/pro/superadmin/signalements" },
+      { libelle: "Support", icone: "support-agent", chemin: "/superadmin/support", ecran: "/pro/superadmin/support" },
+      { libelle: "Analytiques", icone: "insights", chemin: "/superadmin/analytiques", ecran: "/pro/superadmin/analytiques" },
+      { libelle: "Paramètres", icone: "settings", chemin: "/superadmin/parametres", ecran: "/pro/superadmin/parametres" },
     ],
   },
   comptable: {
@@ -142,9 +143,9 @@ const ESPACES: Record<string, Espace> = {
     titre: "Espace partenaire",
     accueil: "/partenaire/dashboard",
     modules: [
-      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/partenaire/dashboard" },
-      { libelle: "Catalogue", icone: "inventory", chemin: "/partenaire/catalogue" },
-      { libelle: "Favoris", icone: "favorite", chemin: "/partenaire/favoris" },
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/partenaire/dashboard", ecran: "/pro/partenaire" },
+      { libelle: "Catalogue", icone: "inventory", chemin: "/partenaire/catalogue", ecran: "/pro/partenaire-catalogue" },
+      { libelle: "Favoris", icone: "favorite", chemin: "/partenaire/favoris", ecran: "/pro/partenaire-favoris" },
     ],
   },
 };
@@ -170,4 +171,57 @@ export function hrefWeb(chemin: string, titre?: string): string {
   const q = new URLSearchParams({ chemin });
   if (titre) q.set("titre", titre);
   return `/web?${q.toString()}`;
+}
+
+/**
+ * Lien interne du superadmin : écran natif du module s'il existe, sinon la
+ * page du site (en attendant son portage natif).
+ */
+/** Pages superadmin hors menu déjà portées en écrans natifs. */
+const ECRANS_SUPERADMIN_HORS_MENU: Record<string, string> = {
+  "/superadmin/roles": "/pro/superadmin/roles",
+  "/superadmin/plans": "/pro/superadmin/plans",
+  "/superadmin/recompenses": "/pro/superadmin/recompenses",
+  "/superadmin/commissions": "/pro/superadmin/commissions",
+  "/superadmin/logs": "/pro/superadmin/logs",
+  "/superadmin/contenu": "/pro/superadmin/contenu",
+  "/superadmin/publicites": "/pro/superadmin/publicites",
+  "/superadmin/partenaires": "/pro/superadmin/partenaires",
+  "/superadmin/comptes-partenaires": "/pro/superadmin/comptes-partenaires",
+  "/superadmin/miss-we": "/pro/superadmin/miss-we",
+  "/superadmin/avis": "/pro/superadmin/avis",
+  "/superadmin/aides": "/pro/superadmin/aides",
+  "/superadmin/storiz": "/pro/superadmin/storiz",
+  "/superadmin/immobilier": "/pro/superadmin/immobilier",
+  "/superadmin/otelix": "/pro/superadmin/otelix",
+};
+
+export function ouvrirSuperadmin(chemin: string, titre?: string): void {
+  // Fiche d'un hôtel : écran natif.
+  const fiche = /^\/superadmin\/hotels\/([0-9a-f-]{36})$/i.exec(chemin);
+  if (fiche) {
+    router.push(`/pro/superadmin/hotel/${fiche[1]}` as never);
+    return;
+  }
+  // Fiche d'un commercial : écran natif.
+  const commercial = /^\/superadmin\/commerciaux\/([0-9a-f-]{36})$/i.exec(chemin);
+  if (commercial) {
+    router.push(`/pro/superadmin/commercial/${commercial[1]}` as never);
+    return;
+  }
+  // Ticket d'assistance (/superadmin/support?ticket=…) : fil natif.
+  const ticket = /^\/superadmin\/support\?(?:.*&)?ticket=([0-9a-f-]{36})/i.exec(chemin);
+  if (ticket) {
+    router.push(`/pro/superadmin/ticket/${ticket[1]}` as never);
+    return;
+  }
+  // Les paramètres (?tab=…&statut=…) suivent vers l'écran natif.
+  const [base, requete] = chemin.split("?");
+  const m = ESPACES.superadmin.modules.find((x) => x.chemin === base);
+  const ecran = m?.ecran ?? ECRANS_SUPERADMIN_HORS_MENU[base];
+  if (ecran) {
+    router.push((requete ? `${ecran}?${requete}` : ecran) as never);
+    return;
+  }
+  router.push(hrefWeb(chemin, titre ?? m?.libelle) as never);
 }

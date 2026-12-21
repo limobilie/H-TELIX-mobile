@@ -22,7 +22,7 @@ export default function PaiementRetourScreen() {
           ? "Votre réservation est confirmée. Un email récapitulatif vous a été envoyé."
           : "Le paiement n'a pas été validé. Votre réservation reste enregistrée : réessayez depuis l'email de confirmation."}
       </Text>
-      <Button label="Mon carnet de voyage" onPress={() => router.replace("/profil")} style={{ alignSelf: "stretch" }} />
+      <Button label="Mon carnet de voyage" onPress={() => router.replace("/carnet")} style={{ alignSelf: "stretch" }} />
     </View>
   );
 }

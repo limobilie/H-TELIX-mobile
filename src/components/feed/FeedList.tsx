@@ -23,7 +23,12 @@ export function FeedList({
   onRefresh: () => void;
   empty?: ReactNode;
 }) {
-  const { height } = useWindowDimensions();
+  const { height: hauteurEcran } = useWindowDimensions();
+  // Hauteur réelle de la zone du flux : le défilement page par page avance de
+  // cette hauteur. Celle de l'écran peut être différente (barre de navigation
+  // Android, mode bord à bord…) : on voyait alors le haut de la vidéo suivante.
+  const [hauteurZone, setHauteurZone] = useState(0);
+  const height = hauteurZone || hauteurEcran;
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -63,8 +68,8 @@ export function FeedList({
   );
 
   return (
-    <View style={styles.root}>
-      {items.length === 0 && empty ? (
+    <View style={styles.root} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 0 && Math.abs(h - hauteurZone) > 0.5) setHauteurZone(h); }}>
+      {hauteurZone === 0 ? null : items.length === 0 && empty ? (
         empty
       ) : (
         <FlatList

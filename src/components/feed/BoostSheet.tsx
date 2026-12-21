@@ -21,12 +21,18 @@ export function BoostSheet({
   onClose,
   videoUrl,
   hotelId,
+  etablissement = false,
 }: {
   visible: boolean;
   onClose: () => void;
   videoUrl: string;
   hotelId?: string | null;
+  /** Vidéo d'un établissement ou d'un partenaire : formule « BOOST Établissement » (hotel_50k), comme VideoBoostModal. */
+  etablissement?: boolean;
 }) {
+  const formule = etablissement
+    ? { type: "hotel_50k", icone: "apartment" as const, libelle: "BOOST Établissement", detail: "Ciblage géographique ville/pays + priorité haute · 30 jours", prix: "50 000 FCFA" }
+    : { type: "client_10k", icone: "person" as const, libelle: "BOOST Voyageur", detail: "Vues illimitées + suggestions personnalisées · 30 jours", prix: "10 000 FCFA" };
   const { session } = useAuth();
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -48,7 +54,7 @@ export function BoostSheet({
         body: {
           videoUrl,
           hotelId: hotelId || undefined,
-          typeBoost: "client_10k",
+          typeBoost: formule.type,
           payerEmail: session?.user?.email ?? "",
           payerNom: [meta?.prenom, meta?.nom].filter(Boolean).join(" "),
           checkout: true,
@@ -82,17 +88,17 @@ export function BoostSheet({
       ) : (
         <>
           <Choice
-            icon="person"
-            label="BOOST Voyageur"
-            detail="Vues illimitées + suggestions personnalisées · 30 jours"
-            right="10 000 FCFA"
+            icon={formule.icone}
+            label={formule.libelle}
+            detail={formule.detail}
+            right={formule.prix}
             selected
             onPress={() => {}}
           />
           <Text style={styles.note}>
             <Tr>{"Paiement sécurisé par Jèko : Wave, Orange Money, MTN MoMo, Moov Money, Djamo."}</Tr></Text>
           {erreur ? <Text style={styles.err}>{erreur}</Text> : null}
-          <Button label="Payer 10 000 FCFA" icon="lock" onPress={payer} loading={envoi} />
+          <Button label={`Payer ${formule.prix}`} icon="lock" onPress={payer} loading={envoi} />
         </>
       )}
     </Sheet>

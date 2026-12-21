@@ -1,6 +1,6 @@
-import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useNotifications } from "@/hooks/queries";
 import { useNouveauxCadeaux } from "@/hooks/useNouveauxCadeaux";
@@ -9,6 +9,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
 import { Icon, type IconName } from "../ui/Icon";
+import { MenuMedia } from "./MenuMedia";
 import { Tr } from "@/components/ui/Tr";
 
 type Onglet = { route: string; label: string; icon: IconName; connecte?: boolean };
@@ -16,7 +17,7 @@ type Onglet = { route: string; label: string; icon: IconName; connecte?: boolean
 /**
  * Barre d'onglets — même ordre et mêmes règles que
  * web/components/feed/FeedBottomNav.tsx : Accueil · Réel · Hôtel · Média (+) · Storiz ·
- * Notifs · Profil. Réel et Notifs n'apparaissent qu'aux comptes connectés ;
+ * Notifs · Profil. Réel, Média et Notifs n'apparaissent qu'aux comptes connectés ;
  * Storiz ouvre la boutique externe. Onglets de largeur égale, l'actif en
  * gras ; un point rouge signale des notifications non lues.
  */
@@ -37,6 +38,8 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const cadeaux = useNouveauxCadeaux();
   const nouveauxCadeaux = session ? cadeaux.total : 0;
   const routeActive = state.routes[state.index]?.name;
+  // Média (+) : ouvre le menu Galerie · Vidéo HD · Live, comme PublishActionSheet du web.
+  const [menuMedia, setMenuMedia] = useState(false);
 
   const bouton = (o: Onglet) => {
     const route = state.routes.find((r) => r.name === o.route);
@@ -76,17 +79,20 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View style={[styles.bar, { height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }]}>
       {avantStoriz.map(bouton)}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Média : publier une vidéo"
-        onPress={() => router.push(session ? "/publier" : "/connexion")}
-        style={styles.tab}
-      >
-        <View style={styles.media}>
-          <Icon name="add" size={22} />
-        </View>
-        <Text style={styles.label}><Tr>{"Média"}</Tr></Text>
-      </Pressable>
+      {session ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={T("Média : publier une vidéo")}
+          accessibilityState={{ expanded: menuMedia }}
+          onPress={() => setMenuMedia((o) => !o)}
+          style={styles.tab}
+        >
+          <View style={styles.media}>
+            <Icon name="add" size={22} />
+          </View>
+          <Text style={[styles.label, menuMedia && styles.labelActif]}><Tr>{"Média"}</Tr></Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Storiz"
@@ -97,6 +103,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         <Text style={styles.label}><Tr>{"Storiz"}</Tr></Text>
       </Pressable>
       {apresStoriz.map(bouton)}
+      {session ? <MenuMedia visible={menuMedia} onClose={() => setMenuMedia(false)} /> : null}
     </View>
   );
 }

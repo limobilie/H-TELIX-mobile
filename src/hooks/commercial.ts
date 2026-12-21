@@ -161,3 +161,27 @@ export function useActionsSupport() {
     }),
   };
 }
+
+/* ───────────── Support — vue équipe (superadmin, responsable commercial) ───────────── */
+
+export type TicketSupportStaff = TicketSupport & {
+  auteur_type: "hotel" | "commercial";
+  categorie: string;
+  auteurNom: string | null;
+  updated_at: string;
+};
+
+/** GET /api/support/tickets vu par l'équipe : tous les tickets, avec leur auteur. */
+export function useTicketsSupportStaff() {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: ["support", "tickets-equipe", userId],
+    enabled: Boolean(userId),
+    queryFn: async () => (await api<{ tickets?: TicketSupportStaff[] }>("/api/support/tickets")).tickets ?? [],
+  });
+}
+
+/** PATCH /api/support/tickets/[id] { statut } — réservé à l'équipe. */
+export function changerStatutTicket(id: string, statut: StatutTicketSupport) {
+  return api<unknown>(`/api/support/tickets/${encodeURIComponent(id)}`, { method: "PATCH", body: { statut } });
+}

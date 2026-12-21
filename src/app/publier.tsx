@@ -1,6 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
-import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -16,6 +15,21 @@ import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
+import { choisirVideo, DUREE_MAX, type VideoChoisie } from "@/lib/choixVideo";
+
+type Video = VideoChoisie;
+
+/** Vidéo déjà choisie depuis le bouton Média de la barre d'onglets (paramètres de route). */
+function videoDesParametres(p: { uri?: string; duree?: string; taille?: string; nom?: string; type?: string }): Video | null {
+  if (!p.uri) return null;
+  return {
+    uri: p.uri,
+    duree: Number(p.duree) || 0,
+    taille: p.taille ? Number(p.taille) || undefined : undefined,
+    nom: p.nom || "video.mp4",
+    type: p.type || "video/mp4",
+  };
+}
 
 /** Catégories de web/components/studio/StudioPublishDrawer.tsx (+ hashtag dans la légende). */
 const CATEGORIES: { id: string; label: string; icon: IconName; tag: string }[] = [
@@ -28,10 +42,6 @@ const CATEGORIES: { id: string; label: string; icon: IconName; tag: string }[] =
   { id: "plage", label: "Plage / Vue", icon: "beach-access", tag: "#Plage" },
   { id: "soiree", label: "Soirée", icon: "nightlife", tag: "#Soirée" },
 ];
-const DUREE_MAX = 20;
-const TAILLE_MAX = 50 * 1024 * 1024;
-
-type Video = { uri: string; duree: number; taille?: number; nom: string; type: string };
 
 /**
  * Publier une vidéo — port de web/components/studio/useStudioPublication.ts
@@ -44,7 +54,22 @@ export default function PublierScreen() {
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const sejours = useClientStays();
-  const [video, setVideo] = useState<Video | null>(null);
+  const params = useLocalSearchParams<{ uri?: string; duree?: string; taille?: string; nom?: string; type?: string; source?: string }>();
+  // Depuis les catalogues Storiz / OTELIX du back-office : publication au nom
+  // du partenaire (même choix que useStudioPublication du site ; le serveur
+  // n'accepte partnerId que d'un compte staff).
+  const source = params.source === "storiz" || params.source === "otelix" ? params.source : null;
+  const partenaire = useQuery({
+    queryKey: ["publier", "partenaire", source],
+    enabled: Boolean(source),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("partenaires").select("id, nom").eq("actif", true).order("ordre", { ascending: true });
+      if (error) throw error;
+      const liste = (data ?? []) as { id: string; nom: string }[];
+      return (source === "storiz" ? liste.find((p) => p.nom.toLowerCase().includes("storiz")) : liste.find((p) => p.nom.toLowerCase() === "otelix")) ?? liste[0] ?? null;
+    },
+  });
+  const [video, setVideo] = useState<Video | null>(() => videoDesParametres(params));
   const [titre, setTitre] = useState("");
   const [legende, setLegende] = useState("");
   const [categorie, setCategorie] = useState("");
@@ -67,35 +92,10 @@ export default function PublierScreen() {
 
   const choisir = async (source: "galerie" | "camera") => {
     setErreur(null);
-    const options: ImagePicker.ImagePickerOptions = {
-      mediaTypes: ["videos"],
-      videoMaxDuration: DUREE_MAX,
-      allowsEditing: true,
-      quality: 1,
-    };
-    let r: ImagePicker.ImagePickerResult;
-    if (source === "camera") {
-      const p = await ImagePicker.requestCameraPermissionsAsync();
-      if (!p.granted) return alerte("Autorisation requise", "Autorisez la caméra pour filmer une vidéo.");
-      r = await ImagePicker.launchCameraAsync(options);
-    } else {
-      const p = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!p.granted) return alerte("Autorisation requise", "Autorisez l’accès à vos vidéos pour en publier une.");
-      r = await ImagePicker.launchImageLibraryAsync(options);
-    }
-    const a = r.canceled ? null : r.assets[0];
-    if (!a) return;
-    if (a.fileSize && a.fileSize > TAILLE_MAX) {
-      setErreur("Vidéo trop lourde pour être envoyée (maximum 50 Mo). Choisissez une vidéo plus courte ou filmée en qualité standard (1080p).");
-      return;
-    }
-    setVideo({
-      uri: a.uri,
-      duree: (a.duration ?? 0) / 1000,
-      taille: a.fileSize,
-      nom: a.fileName || "video.mp4",
-      type: a.mimeType || "video/mp4",
-    });
+    const r = await choisirVideo(source);
+    if (!r) return;
+    if ("erreur" in r) setErreur(r.erreur);
+    else setVideo(r.video);
   };
 
   const basculerCategorie = (c: (typeof CATEGORIES)[number]) => {
@@ -142,6 +142,7 @@ export default function PublierScreen() {
         method: "POST",
         body: {
           hotelId: hotelId ?? "",
+          partnerId: partenaire.data?.id,
           videoUrl: url,
           caption: legende.trim(),
           title: titre.trim() || undefined,
@@ -205,7 +206,13 @@ export default function PublierScreen() {
             })}
           </View>
 
-          {hotels.length > 0 ? (
+          {partenaire.data ? (
+            <View style={styles.partenaire}>
+              <Icon name="storefront" size={18} color={colors.hospitalityGold} />
+              <Text style={styles.partenaireTexte}><Tr>Publié au nom de</Tr> {partenaire.data.nom}</Text>
+            </View>
+          ) : null}
+          {!partenaire.data && hotels.length > 0 ? (
             <>
               <Text style={styles.label}><Tr>{"ÉTABLISSEMENT (FACULTATIF)"}</Tr></Text>
               <View style={styles.wrap}>
@@ -249,6 +256,8 @@ function Source({ icon, label, onPress }: { icon: IconName; label: string; onPre
 }
 
 const styles = StyleSheet.create({
+  partenaire: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: "rgba(201,148,58,0.35)", backgroundColor: "rgba(201,148,58,0.08)" },
+  partenaireTexte: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 13 },
   page: { flex: 1, backgroundColor: colors.background },
   source: { flex: 1, height: 150, borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.white20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", gap: 8 },
   sourceTxt: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 15 },

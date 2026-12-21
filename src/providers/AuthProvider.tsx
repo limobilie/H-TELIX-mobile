@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { ouvrirCompteMemorise, retirerCompte } from "@/lib/comptesMemorises";
 import { activerPush, desactiverPush } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 
@@ -30,6 +31,8 @@ type AuthContextValue = {
   signInCommercial: (identifiant: string, pin: string) => Promise<void>;
   register: (input: Inscription) => Promise<void>;
   signOut: () => Promise<void>;
+  /** « Changer de compte » : ouvre un compte mémorisé sur cet appareil. false si sa session a expiré. */
+  changerDeCompte: (userId: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,28 +74,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Connexion par la même route que le web, qui limite les tentatives et
   // refuse les comptes hôtel bloqués, puis reprise des jetons dans Supabase.
+  // Reprise des jetons reçus. Si un autre compte était ouvert (« Ajouter un
+  // compte »), ses notifications sont coupées et ses données effacées du cache ;
+  // il reste mémorisé dans « Changer de compte ».
+  const reprendreSession = useCallback(async (access_token: string, refresh_token: string) => {
+    const { data: avant } = await supabase.auth.getSession();
+    const ancienId = avant.session?.user?.id ?? null;
+    if (ancienId) await desactiverPush().catch(() => {});
+    const { data, error } = await supabase.auth.setSession({ access_token, refresh_token });
+    if (error) throw new Error("Connexion impossible. Réessayez.");
+    if (ancienId && ancienId !== data.session?.user?.id) {
+      queryClient.clear();
+    } else {
+      // Même compte : l'effet « push » ne se relance pas, on réenregistre ici.
+      if (ancienId) activerPush(false).catch(() => {});
+      queryClient.invalidateQueries();
+    }
+  }, [queryClient]);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const r = await api<ConnexionReponse>("/api/auth/connexion", {
       method: "POST",
       body: { email: email.trim(), password },
     });
-    const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
-    if (error) throw new Error("Connexion impossible. Réessayez.");
+    await reprendreSession(r.access_token, r.refresh_token);
     setRole(r.role);
-    queryClient.invalidateQueries();
     return r.role;
-  }, [queryClient]);
+  }, [reprendreSession]);
 
   const signInCommercial = useCallback(async (identifiant: string, pin: string) => {
     const r = await api<{ access_token: string; refresh_token: string }>("/api/commercial/connexion", {
       method: "POST",
       body: { telephone: identifiant.trim(), pin: pin.trim() },
     });
-    const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
-    if (error) throw new Error("Connexion impossible. Réessayez.");
+    await reprendreSession(r.access_token, r.refresh_token);
     setRole("commercial");
-    queryClient.invalidateQueries();
-  }, [queryClient]);
+  }, [reprendreSession]);
 
   const register = useCallback(async (input: Inscription) => {
     const r = await api<{ success: boolean; error?: string }>("/api/auth/inscription-client", {
@@ -105,14 +122,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // Retirer l'appareil tant que le jeton de session est encore valable.
     await desactiverPush().catch(() => {});
+    // Compte retiré de « Changer de compte » (comme performLogout du site).
+    const { data: actuelle } = await supabase.auth.getSession();
+    if (actuelle.session?.user?.id) await retirerCompte(actuelle.session.user.id).catch(() => {});
     await supabase.auth.signOut();
     setRole(null);
     queryClient.clear();
   }, [queryClient]);
 
+  const changerDeCompte = useCallback(async (userId: string) => {
+    // Les notifications de cet appareil ne doivent plus aller à l'ancien compte
+    // (elles sont réactivées pour le nouveau par l'effet « push » ci-dessus).
+    await desactiverPush().catch(() => {});
+    const ok = await ouvrirCompteMemorise(userId);
+    if (ok) {
+      setRole(null);
+      queryClient.clear(); // aucune donnée de l'ancien compte ne doit rester affichée
+    }
+    return ok;
+  }, [queryClient]);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ session, userId: session?.user?.id ?? null, role, initialising, signIn, signInCommercial, register, signOut }),
-    [session, role, initialising, signIn, signInCommercial, register, signOut],
+    () => ({ session, userId: session?.user?.id ?? null, role, initialising, signIn, signInCommercial, register, signOut, changerDeCompte }),
+    [session, role, initialising, signIn, signInCommercial, register, signOut, changerDeCompte],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

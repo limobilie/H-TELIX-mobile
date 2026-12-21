@@ -1,31 +1,32 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SectionConnexion } from "@/components/compte/SectionConnexion";
 import { SuppressionCompteSheet } from "@/components/compte/SuppressionCompteSheet";
-import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
-import { Field } from "@/components/ui/Field";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { Sheet } from "@/components/ui/Sheet";
 import { Loading, Message } from "@/components/ui/States";
-import { useBonus, useClientProfile, useMesAbonnements, useMesAvis, useMesCommentaires } from "@/hooks/queries";
-import { api, ApiError, apiEnvoyerImage, qs } from "@/lib/api";
+import { Tr } from "@/components/ui/Tr";
+import { useClientProfile, useCoupsDeCoeur, useMesAbonnements, useMesAvis, useMesCommentaires } from "@/hooks/queries";
+import { alerte } from "@/lib/alerte";
+import { api, ApiError, qs } from "@/lib/api";
 import { API_URL } from "@/lib/config";
-import { capitaliser, dateCourte, nombre } from "@/lib/format";
+import { capitaliser, dateCourte } from "@/lib/format";
+import { lireHistorique } from "@/lib/historique";
 import { LANGS } from "@/lib/i18n";
 import { activerPush, desactiverPush, etatPush, type EtatPush } from "@/lib/push";
 import type { ClientProfile } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
-import { Tr } from "@/components/ui/Tr";
-import { alerte } from "@/lib/alerte";
 
 /** Modes de voyage du web (components/client/EditProfileModal TRAVEL_MODES). */
 const MODES: { id: string; label: string; detail: string; icon: IconName }[] = [
@@ -41,57 +42,48 @@ const USERNAME = /^(?![.])(?!.*\.\.)[a-z0-9_.]{3,30}(?<![.])$/;
 const USERNAME_REGLE =
   "Le nom d'utilisateur doit comporter 3 à 30 caractères : lettres minuscules, chiffres, « _ » ou « . » (pas de point au début, à la fin, ni deux points de suite).";
 
+const ROUGE = "#E5000A";
+const ROSE = "#FF4D55";
+
 type Liste = "avis" | "commentaires" | "abonnements" | null;
 
 /**
- * Paramètres et compte — port de web/app/client/compte : identité, photos,
- * mode de voyage, parrainage, activité (avis, commentaires, abonnements),
- * sécurité et déconnexion. Toutes les données viennent des API du web.
+ * Paramètres et compte — même contenu et même ordre que la fenêtre
+ * « Paramètres et compte » du site (web/components/client/EditProfileModal,
+ * ouverte par l'engrenage du profil) :
+ *  1. Informations du compte (nom d'utilisateur, prénom, nom, téléphone,
+ *     ambiance de voyage, mot de passe et sécurité) puis Enregistrer ;
+ *  2. Compte & fiche voyageur · Fidélité & récompenses · Activité & contenus ·
+ *     Portails & assistance ;
+ *  3. Connexion (changer de compte, se déconnecter, version).
+ * Propres à l'appli : notifications du téléphone (dans Portails & assistance),
+ * informations légales et suppression du compte (exigées par les stores).
  */
 export default function CompteScreen() {
   const insets = useSafeAreaInsets();
-  const { session, signOut } = useAuth();
-  const queryClient = useQueryClient();
+  const { session } = useAuth();
+  const { Tauto, lang, setLang } = useT();
   const profil = useClientProfile();
-  const bonus = useBonus();
-  const [edition, setEdition] = useState(false);
-  const [parrainage, setParrainage] = useState(false);
-  const [liste, setListe] = useState<Liste>(null);
-  const [choixLangue, setChoixLangue] = useState(false);
-  const { lang, setLang } = useT();
-  const [suppression, setSuppression] = useState(false);
   const avis = useMesAvis();
+  const commentaires = useMesCommentaires();
+  const abonnements = useMesAbonnements();
+  const coups = useCoupsDeCoeur();
+  const [nbHistorique, setNbHistorique] = useState(0);
+  const [liste, setListe] = useState<Liste>(null);
+  const [parrainage, setParrainage] = useState(false);
+  const [choixLangue, setChoixLangue] = useState(false);
+  const [suppression, setSuppression] = useState(false);
 
-  // Pages légales du site, dans le navigateur intégré.
+  // Historique récent : sur l'appareil, comme sur le site (relu à chaque retour).
+  useFocusEffect(
+    useCallback(() => {
+      lireHistorique().then((h) => setNbHistorique(h.length));
+    }, []),
+  );
+
   const ouvrirPage = (chemin: string) => {
     WebBrowser.openBrowserAsync(`${API_URL}${chemin}`).catch(() => {});
   };
-  const commentaires = useMesCommentaires();
-  const abonnements = useMesAbonnements();
-
-  const photo = useMutation({
-    mutationFn: async (type: "avatar" | "cover") => {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) throw new ApiError("Autorisez l'accès à vos photos pour changer d'image.", 0);
-      const r = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        aspect: type === "avatar" ? [1, 1] : [16, 9],
-        quality: 0.8,
-      });
-      if (r.canceled || !r.assets[0]) return null;
-      const a = r.assets[0];
-      if (a.fileSize && a.fileSize > 10 * 1024 * 1024) throw new ApiError("Image trop volumineuse (10 Mo maximum).", 0);
-      return apiEnvoyerImage("/api/client/upload", a, { type });
-    },
-    onSuccess: (r) => {
-      if (!r) return;
-      queryClient.invalidateQueries({ queryKey: ["client", "profile"] });
-      queryClient.invalidateQueries({ queryKey: ["traveler"] });
-      queryClient.invalidateQueries({ queryKey: ["feed"] });
-    },
-    onError: (e) => alerte("Photo non modifiée", e instanceof ApiError ? e.message : "Réessayez dans un instant."),
-  });
 
   if (!session) {
     return (
@@ -112,110 +104,77 @@ export default function CompteScreen() {
     );
   }
 
-  const nomComplet = `${p.prenom} ${p.nom}`.trim() || p.email;
-  const tier = (p.tier || "standard").toLowerCase();
-  const niveau = tier === "platinum" || tier === "vip" ? "VIP Platinum" : tier === "gold" ? "Gold" : "Membre";
-  const mode = MODES.find((m) => m.id === (p.modeVoyage || "vacances").toLowerCase()) ?? MODES[0];
-
-  const deconnexion = () =>
-    alerte("Se déconnecter ?", undefined, [
-      { text: "Annuler", style: "cancel" },
-      { text: "Se déconnecter", style: "destructive", onPress: () => signOut().then(() => router.replace("/")) },
-    ]);
+  const nomPartage = p.prenom || Tauto("Voyageur");
+  const partagerProfil = () =>
+    Share.share({ message: `${Tauto("Découvrez le profil de {nom} sur OTELIX").replace("{nom}", nomPartage)}\n${API_URL}/voyageurs/${p.id}` }).catch(() => {});
 
   return (
     <View style={styles.page}>
       <ScreenHeader title="Paramètres et compte" />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: insets.bottom + 32 }}
         refreshControl={
           <RefreshControl
             refreshing={profil.isRefetching}
-            onRefresh={() => { profil.refetch(); bonus.refetch(); avis.refetch(); commentaires.refetch(); abonnements.refetch(); }}
+            onRefresh={() => { profil.refetch(); avis.refetch(); commentaires.refetch(); abonnements.refetch(); coups.refetch(); }}
             tintColor={colors.white}
           />
         }
       >
-        {/* Identité : photo de profil = avatar_url uniquement (jamais la couverture). */}
-        <View style={styles.hero}>
-          <View style={styles.cover}>
-            {p.coverUrl ? <Image source={{ uri: p.coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-            <Pressable onPress={() => photo.mutate("cover")} disabled={photo.isPending} style={styles.coverBtn} accessibilityLabel="Changer la photo de couverture">
-              <Icon name="photo-camera" size={16} />
-              <Text style={styles.coverBtnText}><Tr>{"Couverture"}</Tr></Text>
-            </Pressable>
-          </View>
-          <View style={styles.heroBas}>
-            <Pressable onPress={() => photo.mutate("avatar")} disabled={photo.isPending} style={styles.avatar} accessibilityLabel="Changer la photo de profil">
-              {p.avatarUrl ? (
-                <Image source={{ uri: p.avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-              ) : (
-                <Icon name="person" size={34} color={colors.white70} />
-              )}
-              <View style={styles.avatarEdit}>
-                {photo.isPending ? <ActivityIndicator size="small" color={colors.white} /> : <Icon name="photo-camera" size={14} />}
-              </View>
-            </Pressable>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={styles.nom} numberOfLines={1}>{nomComplet}</Text>
-              <Text style={styles.niveau}>{niveau}</Text>
-              <Text style={styles.email} numberOfLines={1}>{p.email}</Text>
-            </View>
-          </View>
-        </View>
+        <Text style={styles.intro}><Tr>{"Gérez votre identité voyageur, la sécurité et toutes vos options."}</Tr></Text>
 
-        <Groupe titre="Compte">
-          <Ligne icon="badge" titre="Informations du compte" detail="Nom, prénom, téléphone, nom d'utilisateur" onPress={() => setEdition(true)} />
-          <Ligne icon="tune" titre="Ambiance de voyage" detail="Vacances, Pro, Famille, Couple, Solo" valeur={mode.label} onPress={() => setEdition(true)} />
-          <Ligne icon="public" titre="Voir mon profil public" onPress={() => router.push(`/voyageurs/${p.id}`)} />
+        {/* 1. Informations du compte */}
+        <FormulaireCompte key={p.id} profil={p} />
+
+        {/* 2. Réglages du compte */}
+        <Groupe titre="Compte & Fiche Voyageur">
+          <Ligne icon="share" titre="Partager le profil" detail="Lien direct vers votre fiche voyageur" onPress={partagerProfil} dernier />
         </Groupe>
 
-        <Groupe titre="Fidélité & récompenses">
-          <Ligne icon="redeem" titre="Cadeaux & points" valeur={`${nombre(bonus.data?.currentPoints ?? p.bonusPoints)} pts`} onPress={() => router.push("/cadeaux")} />
-          <Ligne icon="group-add" titre="Parrainage voyageur" detail="Invitez vos proches et gagnez des points" valeur={p.referralCode} onPress={() => setParrainage(true)} />
-          <Ligne icon="insights" titre="Statistiques de voyage" detail="Dépenses, nuits, villes visitées" onPress={() => router.push("/depenses")} />
+        <Groupe titre="Fidélité & Récompenses">
+          <Ligne icon="group-add" titre="Parrainage Voyageur (+50 pts)" detail="Invitez vos proches et gagnez des points bonus" badge={p.referralCode} onPress={() => setParrainage(true)} dernier />
         </Groupe>
 
-        <Groupe titre="Activité & contenus">
-          <Ligne icon="hotel-class" titre="Mes évaluations hôtelières" valeur={avis.data ? String(avis.data.length) : undefined} onPress={() => setListe("avis")} />
-          <Ligne icon="chat" titre="Mes commentaires vidéo" valeur={commentaires.data ? String(commentaires.data.length) : undefined} onPress={() => setListe("commentaires")} />
-          <Ligne icon="groups" titre="Mes abonnements" detail="Établissements suivis" valeur={abonnements.data ? String(abonnements.data.length) : undefined} onPress={() => setListe("abonnements")} />
+        <Groupe titre="Activité & Contenus">
+          <Ligne icon="hotel-class" titre="Mes évaluations hôtelières" detail="Avis séjours vérifiés et réponses de la direction" valeur={avis.data ? `${avis.data.length} avis` : undefined} onPress={() => setListe("avis")} />
+          <Ligne icon="chat" titre="Mes commentaires vidéo" detail="Vos avis postés sur les vidéos d'hôtels du feed" valeur={commentaires.data ? String(commentaires.data.length) : undefined} onPress={() => setListe("commentaires")} />
+          <Ligne icon="groups" titre="Mes Abonnements" detail="Établissements et hébergements suivis" valeur={abonnements.data ? String(abonnements.data.length) : undefined} onPress={() => setListe("abonnements")} />
+          <Ligne icon="favorite" couleur="#fb7185" fond="rgba(244,63,94,0.15)" titre="Coups de Cœur Hôtels" detail="Établissements et résidences que vous aimez" valeur={coups.data ? String(coups.data.length) : undefined} onPress={() => router.push("/favoris")} />
+          <Ligne icon="history" couleur="#60a5fa" fond="rgba(59,130,246,0.15)" titre="Historique récent" detail="Derniers établissements et séjours consultés" valeur={String(nbHistorique)} onPress={() => router.push({ pathname: "/favoris", params: { onglet: "recent" } })} dernier />
         </Groupe>
 
-        <Groupe titre="Préférences">
+        <Groupe titre="Portails & Assistance">
+          <Ligne icon="apartment" titre="Passer en Espace Hôtelier / Partenaire" detail="Gérer votre établissement ou catalogue partenaires" badge={Tauto("Accès Pro")} onPress={() => router.push("/connexion")} />
+          <Ligne icon="storefront" titre="Boutique Storiz" detail="Prêt-à-porter, mode et collections partenaires" onPress={() => router.push("/boutique")} />
+          <Ligne icon="language" titre="Langue" detail="Langue d'affichage de l'application" valeur={LANGS.find((l) => l.id === lang)?.label} onPress={() => setChoixLangue(true)} />
           <LignePush />
-          <Ligne icon="translate" titre="Langue" valeur={LANGS.find((l) => l.id === lang)?.label} onPress={() => setChoixLangue(true)} />
         </Groupe>
 
-        <Groupe titre="Sécurité">
-          <Ligne
-            icon="lock-reset"
-            titre="Changer mon mot de passe"
-            detail="Un code de vérification vous sera envoyé par email"
-            onPress={() => router.push({ pathname: "/mot-de-passe-oublie", params: { email: p.email } })}
-          />
-        </Groupe>
+        {/* 3. Connexion : changer de compte, se déconnecter, version */}
+        <SectionConnexion />
 
+        {/* Pages légales (exigées dans l'appli par les stores) */}
         <Groupe titre="Informations légales">
           <Ligne icon="gavel" titre="Conditions générales d'utilisation" onPress={() => ouvrirPage("/contrat-client")} />
           <Ligne icon="privacy-tip" titre="Politique de confidentialité" onPress={() => ouvrirPage("/confidentialite")} />
-          <Ligne icon="article" titre="Mentions légales" onPress={() => ouvrirPage("/mentions-legales")} />
-          <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, crédits, version de l'appli" onPress={() => router.push("/a-propos")} />
+          <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, crédits, version de l'appli" onPress={() => router.push("/a-propos")} dernier />
         </Groupe>
 
         <Groupe>
-          <Ligne icon="logout" titre="Se déconnecter" danger onPress={deconnexion} />
-          <Ligne icon="delete-forever" titre="Supprimer mon compte" danger onPress={() => setSuppression(true)} />
+          <Ligne icon="delete-forever" titre="Supprimer mon compte" danger onPress={() => setSuppression(true)} dernier />
         </Groupe>
       </ScrollView>
 
       <SuppressionCompteSheet visible={suppression} onClose={() => setSuppression(false)} />
-      <Sheet visible={choixLangue} onClose={() => setChoixLangue(false)} title="Langue de l'application" icon="translate">
+
+      <Sheet visible={choixLangue} onClose={() => setChoixLangue(false)} title="Langue d'affichage" subtitle="Choisissez votre langue préférée" icon="language">
         <View style={{ gap: 10 }}>
           {LANGS.map((l) => (
             <Choice
               key={l.id}
-              label={l.label}
+              label={`${l.id === "fr" ? "🇫🇷" : "🇬🇧"}  ${l.label}`}
+              detail={l.id === "fr" ? "French (Par défaut)" : "English (International)"}
               brut
               selected={lang === l.id}
               onPress={() => {
@@ -227,34 +186,16 @@ export default function CompteScreen() {
         </View>
       </Sheet>
 
-      {edition ? <EditionSheet profil={p} onClose={() => setEdition(false)} /> : null}
+      <ParrainageSheet visible={parrainage} code={p.referralCode} onClose={() => setParrainage(false)} />
 
-      <Sheet visible={parrainage} onClose={() => setParrainage(false)} title="Parrainage voyageur" subtitle="+50 points par premier séjour de filleul" icon="group-add">
-        <Text style={styles.texte}>
-          <Tr>{"Partagez votre lien. Dès qu’un proche effectue sa réservation, vous recevez automatiquement vos points bonus."}</Tr></Text>
-        <View style={styles.code}>
-          <Text style={styles.codeLabel}><Tr>{"Votre code"}</Tr></Text>
-          <Text style={styles.codeValeur} selectable>{p.referralCode}</Text>
-        </View>
-        <Button
-          label="Partager mon lien"
-          icon="share"
-          onPress={() =>
-            Share.share({
-              message: `Rejoins-moi sur OTELIX et découvre les plus beaux hôtels et résidences ! Utilise mon code ${p.referralCode} ou inscris-toi ici : ${API_URL}/r/${encodeURIComponent(p.referralCode)}`,
-            }).catch(() => {})
-          }
-        />
-      </Sheet>
-
-      <Sheet visible={liste === "avis"} onClose={() => setListe(null)} title="Mes évaluations hôtelières" icon="hotel-class">
+      <Sheet visible={liste === "avis"} onClose={() => setListe(null)} title="Mes Évaluations Hôtelières" subtitle={`${avis.data?.length ?? 0} avis certifiés déposés`} icon="hotel-class">
         {avis.isLoading ? <ActivityIndicator color={colors.white} /> : (avis.data ?? []).length === 0 ? (
-          <Text style={styles.vide}><Tr>{"Aucun avis déposé pour le moment."}</Tr></Text>
+          <Text style={styles.vide}><Tr>{"Aucun avis séjour déposé pour le moment."}</Tr></Text>
         ) : (
           avis.data!.map((a) => (
             <View key={a.id} style={styles.item}>
               <View style={styles.itemHead}>
-                <Text style={styles.itemTitre} numberOfLines={1}>{a.hotels?.nom ?? "Établissement"}</Text>
+                <Text style={styles.itemTitre} numberOfLines={1}>{a.hotels?.nom ?? Tauto("Hôtel Partenaire")}</Text>
                 <View style={styles.note}>
                   <Icon name="star" size={14} color={colors.amber} />
                   <Text style={styles.noteText}>{a.rating_global}/5</Text>
@@ -264,7 +205,7 @@ export default function CompteScreen() {
               {a.commentaire ? <Text style={styles.itemTexte}>« {a.commentaire} »</Text> : null}
               {a.reponse_hotel ? (
                 <View style={styles.reponse}>
-                  <Text style={styles.reponseTitre}><Tr>{"Réponse de la direction"}</Tr></Text>
+                  <Text style={styles.reponseTitre}><Tr>{"Réponse de la direction :"}</Tr></Text>
                   <Text style={styles.itemTexte}>« {a.reponse_hotel} »</Text>
                 </View>
               ) : null}
@@ -274,18 +215,14 @@ export default function CompteScreen() {
         )}
       </Sheet>
 
-      <Sheet visible={liste === "commentaires"} onClose={() => setListe(null)} title="Mes commentaires vidéo" icon="chat">
+      <Sheet visible={liste === "commentaires"} onClose={() => setListe(null)} title="Mes Commentaires Vidéo" subtitle={`${commentaires.data?.length ?? 0} commentaires sur le Feed`} icon="chat">
         {commentaires.isLoading ? <ActivityIndicator color={colors.white} /> : (commentaires.data ?? []).length === 0 ? (
           <Text style={styles.vide}><Tr>{"Aucun commentaire posté pour le moment."}</Tr></Text>
         ) : (
           commentaires.data!.map((c) => (
-            <Pressable
-              key={c.id}
-              style={styles.item}
-              onPress={() => { setListe(null); router.push(`/hotels/${c.hotelId}`); }}
-            >
+            <Pressable key={c.id} style={styles.item} onPress={() => { setListe(null); router.push(`/hotels/${c.hotelId}`); }}>
               <View style={styles.itemHead}>
-                <Text style={[styles.itemTitre, { color: colors.otelixRed }]} numberOfLines={1}>{c.hotelNom}</Text>
+                <Text style={[styles.itemTitre, { color: ROSE }]} numberOfLines={1}>{c.hotelNom}</Text>
                 <Text style={styles.itemDate}>{c.createdAt}</Text>
               </View>
               <Text style={styles.itemTexte}>« {c.content} »</Text>
@@ -294,7 +231,7 @@ export default function CompteScreen() {
         )}
       </Sheet>
 
-      <Sheet visible={liste === "abonnements"} onClose={() => setListe(null)} title="Mes abonnements" icon="groups">
+      <Sheet visible={liste === "abonnements"} onClose={() => setListe(null)} title="Mes Abonnements" icon="groups">
         {abonnements.isLoading ? <ActivityIndicator color={colors.white} /> : (abonnements.data ?? []).length === 0 ? (
           <Text style={styles.vide}><Tr>{"Vous ne suivez aucun établissement pour le moment."}</Tr></Text>
         ) : (
@@ -327,14 +264,30 @@ export default function CompteScreen() {
   );
 }
 
-function EditionSheet({ profil, onClose }: { profil: ClientProfile; onClose: () => void }) {
+/** Section « Informations du compte » de la fenêtre web, enregistrée par PATCH /api/client/profile. */
+function FormulaireCompte({ profil }: { profil: ClientProfile }) {
+  const { Tauto } = useT();
   const queryClient = useQueryClient();
+  const [username, setUsername] = useState(profil.username.replace(/^@/, ""));
   const [prenom, setPrenom] = useState(profil.prenom);
   const [nom, setNom] = useState(profil.nom);
   const [telephone, setTelephone] = useState(profil.telephone);
-  const [username, setUsername] = useState(profil.username);
   const [mode, setMode] = useState((profil.modeVoyage || "vacances").toLowerCase());
   const [erreur, setErreur] = useState<string | null>(null);
+  const [enregistre, setEnregistre] = useState(false);
+
+  // Réinitialisation du mot de passe : code à 6 chiffres par email (60 s entre deux envois).
+  const [envoiCode, setEnvoiCode] = useState(false);
+  const [codeEnvoye, setCodeEnvoye] = useState(false);
+  const [erreurCode, setErreurCode] = useState<string | null>(null);
+  const [attente, setAttente] = useState(0);
+  useEffect(() => {
+    if (attente <= 0) return;
+    const t = setInterval(() => setAttente((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearInterval(t);
+  }, [attente]);
+
+  const modeActuel = MODES.find((m) => m.id === mode) ?? MODES[0];
 
   const enregistrer = useMutation({
     mutationFn: async () => {
@@ -350,38 +303,242 @@ function EditionSheet({ profil, onClose }: { profil: ClientProfile; onClose: () 
       });
     },
     onSuccess: () => {
+      setEnregistre(true);
       queryClient.invalidateQueries({ queryKey: ["client", "profile"] });
       queryClient.invalidateQueries({ queryKey: ["traveler"] });
-      onClose();
     },
     onError: (e) => setErreur(e instanceof ApiError ? e.message : "Erreur lors de la sauvegarde du profil."),
   });
 
+  const reinitialiser = async () => {
+    if (!profil.email) {
+      setErreurCode(Tauto("Aucune adresse email associée à ce compte."));
+      return;
+    }
+    if (attente > 0) return;
+    setEnvoiCode(true);
+    setErreurCode(null);
+    setCodeEnvoye(false);
+    try {
+      await api("/api/auth/mot-de-passe-oublie/envoyer-code", { method: "POST", body: { email: profil.email } });
+      setCodeEnvoye(true);
+      setAttente(60);
+    } catch (e) {
+      setErreurCode(e instanceof ApiError && e.status > 0 ? e.message : Tauto("Impossible de contacter le service de sécurité."));
+    } finally {
+      setEnvoiCode(false);
+    }
+  };
+
+  // « Annuler » : les champs reprennent les valeurs enregistrées.
+  const annuler = () => {
+    setUsername(profil.username.replace(/^@/, ""));
+    setPrenom(profil.prenom);
+    setNom(profil.nom);
+    setTelephone(profil.telephone);
+    setMode((profil.modeVoyage || "vacances").toLowerCase());
+    setErreur(null);
+    setEnregistre(false);
+  };
+
+  const modifie = (f: (v: string) => void) => (v: string) => {
+    setEnregistre(false);
+    f(v);
+  };
+
   return (
-    <Sheet visible onClose={onClose} title="Informations du compte" icon="badge">
-      <Field label="Prénom" value={prenom} onChangeText={setPrenom} autoComplete="given-name" textContentType="givenName" />
-      <Field label="Nom" value={nom} onChangeText={setNom} autoComplete="family-name" textContentType="familyName" />
-      <Field label="Téléphone" value={telephone} onChangeText={setTelephone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
-      <Field
-        label="Nom d'utilisateur"
-        value={username}
-        onChangeText={(v) => setUsername(v.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 30))}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <Text style={styles.sousTitre}><Tr>{"Ambiance de voyage"}</Tr></Text>
-      {MODES.map((m) => (
-        <Choice key={m.id} label={m.label} detail={m.detail} icon={m.icon} selected={mode === m.id} onPress={() => setMode(m.id)} />
-      ))}
-      {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
-      <Button label="Enregistrer" onPress={() => { setErreur(null); enregistrer.mutate(); }} loading={enregistrer.isPending} />
+    <View style={styles.formulaire}>
+      <View style={styles.formTitre}>
+        <Icon name="badge" size={15} color={ROUGE} />
+        <Text style={styles.formTitreTxt}><Tr>{"Informations du compte"}</Tr></Text>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <Text style={styles.label}><Tr>{"Nom d'utilisateur unique (@username)"}</Tr></Text>
+        <View style={styles.champ}>
+          <Text style={styles.arobase}>@</Text>
+          <TextInput
+            value={username}
+            onChangeText={modifie((v) => setUsername(v.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 30)))}
+            placeholder="ex: angeelie"
+            placeholderTextColor="rgba(255,255,255,0.4)"
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.saisie}
+          />
+        </View>
+        <Text style={styles.aide}><Tr>{"Permet à vos proches de vous identifier sur OTELIX."}</Tr></Text>
+      </View>
+
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.label}><Tr>{"Prénom"}</Tr></Text>
+          <TextInput value={prenom} onChangeText={modifie(setPrenom)} autoComplete="given-name" textContentType="givenName" style={[styles.champ, styles.saisie]} />
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.label}><Tr>{"Nom"}</Tr></Text>
+          <TextInput value={nom} onChangeText={modifie(setNom)} autoComplete="family-name" textContentType="familyName" style={[styles.champ, styles.saisie]} />
+        </View>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <Text style={styles.label}><Tr>{"Téléphone"}</Tr></Text>
+        <TextInput
+          value={telephone}
+          onChangeText={modifie(setTelephone)}
+          placeholder="+225 07..."
+          placeholderTextColor="rgba(255,255,255,0.4)"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          style={[styles.champ, styles.saisie]}
+        />
+      </View>
+
+      {/* Ambiance de voyage */}
+      <View style={styles.bloc}>
+        <View style={styles.blocTete}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.label}><Tr>{"Ambiance de voyage"}</Tr></Text>
+            <Text style={styles.aide}><Tr>{"Adapte vos recommandations de séjours et vidéos selon votre style."}</Tr></Text>
+          </View>
+          <View style={styles.pastilleMode}>
+            <Icon name={modeActuel.icon} size={12} color={ROSE} />
+            <Text style={styles.pastilleModeTxt}><Tr>{modeActuel.label}</Tr></Text>
+          </View>
+        </View>
+        <View style={styles.modes}>
+          {MODES.map((m, i) => {
+            const actif = mode === m.id;
+            return (
+              <Pressable
+                key={m.id}
+                onPress={() => { setEnregistre(false); setMode(m.id); }}
+                style={[styles.mode, i === 4 && { width: "100%" }, actif && styles.modeActif]}
+                accessibilityState={{ selected: actif }}
+              >
+                <View style={[styles.modeIcone, actif && { backgroundColor: ROUGE }]}>
+                  <Icon name={m.icon} size={16} color={actif ? colors.white : colors.white70} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.modeLabel} numberOfLines={1}><Tr>{m.label}</Tr></Text>
+                  <Text style={styles.modeDetail} numberOfLines={1}><Tr>{m.detail}</Tr></Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Mot de passe et sécurité */}
+      <View style={styles.bloc}>
+        <View>
+          <Text style={styles.label}><Tr>{"Mot de passe et sécurité"}</Tr></Text>
+          <Text style={styles.aide} numberOfLines={1}>
+            {profil.email ? `${Tauto("Compte lié à")} ${profil.email}` : Tauto("Gérez l'accès et le mot de passe de votre compte")}
+          </Text>
+        </View>
+        <View style={styles.securite}>
+          <View style={styles.securiteIcone}><Icon name="lock-reset" size={16} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.securiteTitre} numberOfLines={1}><Tr>{"Réinitialiser le mot de passe"}</Tr></Text>
+            <Text style={styles.aide} numberOfLines={1}><Tr>{"Recevoir un lien sécurisé par email"}</Tr></Text>
+          </View>
+          <Pressable onPress={reinitialiser} disabled={envoiCode || attente > 0} style={[styles.petitBouton, (envoiCode || attente > 0) && { opacity: 0.5 }]}>
+            <Text style={styles.petitBoutonTxt}>{envoiCode ? Tauto("Envoi...") : attente > 0 ? `${attente}s` : Tauto("Réinitialiser")}</Text>
+          </Pressable>
+        </View>
+        {codeEnvoye ? (
+          <View style={styles.succes}>
+            <View style={styles.ligneIconeTexte}>
+              <Icon name="check-circle" size={15} color="#6ee7b7" />
+              <Text style={styles.succesTitre}><Tr>{"Email de réinitialisation officiel OTELIX envoyé !"}</Tr></Text>
+            </View>
+            <Text style={styles.succesTexte}><Tr>{"Vérifiez votre boîte mail pour obtenir votre code de sécurité à 6 chiffres."}</Tr></Text>
+            <Pressable onPress={() => router.push({ pathname: "/mot-de-passe-oublie", params: { email: profil.email, etape: "code" } })} style={styles.ligneIconeTexte}>
+              <Text style={styles.succesLien}><Tr>{"Saisir mon code de vérification"}</Tr></Text>
+              <Icon name="arrow-forward" size={13} />
+            </Pressable>
+          </View>
+        ) : null}
+        {erreurCode ? <Erreur texte={erreurCode} /> : null}
+      </View>
+
+      {erreur ? <Erreur texte={erreur} /> : null}
+      {enregistre ? (
+        <View style={styles.ligneIconeTexte}>
+          <Icon name="check-circle" size={15} color="#6ee7b7" />
+          <Text style={styles.succesTitre}><Tr>{"Profil enregistré."}</Tr></Text>
+        </View>
+      ) : null}
+
+      <View style={styles.actionsForm}>
+        <Pressable onPress={annuler} style={styles.annuler}>
+          <Text style={styles.annulerTxt}><Tr>{"Annuler"}</Tr></Text>
+        </Pressable>
+        <Pressable onPress={() => { setErreur(null); setEnregistre(false); enregistrer.mutate(); }} disabled={enregistrer.isPending}>
+          <LinearGradient colors={[ROUGE, "#EF101B", "#B80008"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.enregistrer, enregistrer.isPending && { opacity: 0.5 }]}>
+            <Text style={styles.enregistrerTxt}>{enregistrer.isPending ? Tauto("Enregistrement…") : Tauto("Enregistrer")}</Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** Parrainage voyageur : code, copie du lien et partage WhatsApp (comme le site). */
+function ParrainageSheet({ visible, code, onClose }: { visible: boolean; code: string; onClose: () => void }) {
+  const { Tauto } = useT();
+  const [copie, setCopie] = useState(false);
+  const lien = `${API_URL}/r/${encodeURIComponent(code)}`;
+  const texte = `Rejoins-moi sur OTELIX et découvre les plus beaux hôtels et résidences ! Utilise mon code ${code} ou inscris-toi ici : ${lien}`;
+
+  const copier = async () => {
+    await Clipboard.setStringAsync(lien).catch(() => {});
+    setCopie(true);
+    setTimeout(() => setCopie(false), 3000);
+  };
+
+  const whatsapp = () => {
+    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(texte)}`).catch(() => {
+      Share.share({ message: texte }).catch(() => {});
+    });
+  };
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Parrainage Voyageur" subtitle="+50 points par premier séjour de filleul" icon="group-add">
+      <Text style={styles.texte}>
+        <Tr>{"Partagez votre lien exclusif. Dès qu'un proche effectue sa réservation, vous recevez automatiquement vos points bonus."}</Tr>
+      </Text>
+      <View style={styles.code}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.codeLabel}><Tr>{"Votre Code"}</Tr></Text>
+          <Text style={styles.codeValeur} selectable numberOfLines={1}>{code}</Text>
+        </View>
+        <Pressable onPress={copier} style={styles.copier}>
+          <Text style={styles.copierTxt}>{copie ? Tauto("Copié !") : Tauto("Copier")}</Text>
+        </Pressable>
+      </View>
+      <Pressable onPress={whatsapp} style={styles.whatsapp}>
+        <Icon name="share" size={18} color={colors.black} />
+        <Text style={styles.whatsappTxt}><Tr>{"Partager sur WhatsApp"}</Tr></Text>
+      </Pressable>
     </Sheet>
+  );
+}
+
+function Erreur({ texte }: { texte: string }) {
+  return (
+    <View style={styles.erreurBloc}>
+      <Icon name="error" size={15} color="#fca5a5" />
+      <Text style={styles.erreurTxt}>{texte}</Text>
+    </View>
   );
 }
 
 function Groupe({ titre, children }: { titre?: string; children: React.ReactNode }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       {titre ? <Text style={styles.groupeTitre}><Tr>{titre}</Tr></Text> : null}
       <View style={styles.groupe}>{children}</View>
     </View>
@@ -438,6 +595,7 @@ function LignePush() {
       detail="Lives, j'aime, commentaires, nouveaux abonnés"
       valeur={occupe ? "…" : etat ? libelle[etat] : undefined}
       onPress={basculer}
+      dernier
     />
   );
 }
@@ -447,98 +605,111 @@ function Ligne({
   titre,
   detail,
   valeur,
+  badge,
+  couleur,
+  fond,
   danger = false,
+  dernier = false,
   onPress,
 }: {
   icon: IconName;
   titre: string;
   detail?: string;
   valeur?: string;
+  badge?: string;
+  couleur?: string;
+  fond?: string;
   danger?: boolean;
+  dernier?: boolean;
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.ligne, pressed && { backgroundColor: colors.white08 }]} accessibilityRole="button">
-      <View style={[styles.ligneIcon, danger && { backgroundColor: "rgba(239,68,68,0.12)", borderColor: "rgba(239,68,68,0.3)" }]}>
-        <Icon name={icon} size={19} color={danger ? "#f87171" : colors.white85} />
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.ligne, dernier && { borderBottomWidth: 0 }, pressed && { backgroundColor: "rgba(255,255,255,0.03)" }]} accessibilityRole="button">
+      <View
+        style={[
+          styles.ligneIcon,
+          fond ? { backgroundColor: fond, borderColor: fond } : null,
+          danger && { backgroundColor: "rgba(239,68,68,0.1)", borderColor: "rgba(239,68,68,0.2)" },
+        ]}
+      >
+        <Icon name={icon} size={17} color={danger ? "#f87171" : couleur ?? colors.white85} />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.ligneTitre, danger && { color: "#f87171" }]} numberOfLines={1}><Tr>{titre}</Tr></Text>
         {detail ? <Text style={styles.ligneDetail} numberOfLines={1}><Tr>{detail}</Tr></Text> : null}
       </View>
+      {badge ? <Text style={styles.badge} numberOfLines={1}>{badge}</Text> : null}
       {valeur ? <Text style={styles.ligneValeur} numberOfLines={1}>{valeur}</Text> : null}
-      {!danger ? <Icon name="chevron-right" size={18} color={colors.white50} /> : null}
+      <Icon name="chevron-right" size={17} color="rgba(255,255,255,0.3)" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
-  hero: { borderRadius: 20, overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },
-  cover: { height: 110, backgroundColor: colors.card },
-  coverBtn: {
-    position: "absolute",
-    right: 10,
-    top: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "rgba(0,0,0,0.55)",
-  },
-  coverBtnText: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 12 },
-  heroBas: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14 },
-  avatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    marginTop: -40,
-    borderWidth: 3,
-    borderColor: colors.surface,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avatarEdit: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 22,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nom: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 18 },
-  niveau: { color: colors.hospitalityGold, fontFamily: fonts.interSemiBold, fontSize: 12 },
-  email: { color: colors.white50, fontFamily: fonts.inter, fontSize: 12 },
-  groupeTitre: { color: colors.white50, fontFamily: fonts.interBold, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.8, paddingHorizontal: 4 },
-  groupe: { borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },
-  ligne: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.white08 },
-  ligneIcon: { width: 38, height: 38, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: colors.white10 },
-  ligneTitre: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 14 },
-  ligneDetail: { color: colors.white50, fontFamily: fonts.inter, fontSize: 11, marginTop: 1 },
-  ligneValeur: { color: colors.white60, fontFamily: fonts.interMedium, fontSize: 13, maxWidth: 120 },
-  texte: { color: colors.white70, fontFamily: fonts.inter, fontSize: 13, lineHeight: 19 },
-  code: { padding: 14, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.4)", borderWidth: 1, borderColor: colors.white10 },
-  codeLabel: { color: colors.white50, fontFamily: fonts.interSemiBold, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.8 },
-  codeValeur: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 20, marginTop: 2 },
-  vide: { color: colors.white50, fontFamily: fonts.inter, fontSize: 13, textAlign: "center", paddingVertical: 24 },
-  item: { padding: 14, gap: 6, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.35)", borderWidth: 1, borderColor: colors.white10 },
+  page: { flex: 1, backgroundColor: "#12131D" },
+  intro: { color: colors.white50, fontFamily: fonts.inter, fontSize: 12, marginTop: -8 },
+  formulaire: { gap: 14 },
+  formTitre: { flexDirection: "row", alignItems: "center", gap: 6 },
+  formTitreTxt: { color: colors.white60, fontFamily: fonts.interBold, fontSize: 12, textTransform: "uppercase", letterSpacing: 0.8 },
+  label: { color: colors.white85, fontFamily: fonts.interSemiBold, fontSize: 12 },
+  aide: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.inter, fontSize: 10, marginTop: 1 },
+  champ: { flexDirection: "row", alignItems: "center", borderRadius: 12, backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", paddingHorizontal: 12 },
+  arobase: { color: ROSE, fontFamily: fonts.interBold, fontSize: 14, marginRight: 4 },
+  saisie: { flex: 1, color: colors.white, fontFamily: fonts.inter, fontSize: 13, paddingVertical: 10 },
+  bloc: { gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.white10 },
+  blocTete: { flexDirection: "row", alignItems: "center", gap: 10 },
+  pastilleMode: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(229,0,10,0.15)", borderWidth: 1, borderColor: "rgba(229,0,10,0.3)" },
+  pastilleModeTxt: { color: ROSE, fontFamily: fonts.interBold, fontSize: 11 },
+  modes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
+  mode: { width: "48.5%", flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: colors.white10 },
+  modeActif: { backgroundColor: "rgba(229,0,10,0.2)", borderColor: ROUGE },
+  modeIcone: { width: 32, height: 32, borderRadius: 11, backgroundColor: colors.white10, alignItems: "center", justifyContent: "center" },
+  modeLabel: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
+  modeDetail: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.inter, fontSize: 10, marginTop: 1 },
+  securite: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: colors.white10 },
+  securiteIcone: { width: 32, height: 32, borderRadius: 11, backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: colors.white10, alignItems: "center", justifyContent: "center" },
+  securiteTitre: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 12 },
+  petitBouton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" },
+  petitBoutonTxt: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
+  succes: { gap: 6, padding: 12, borderRadius: 16, backgroundColor: "rgba(16,185,129,0.15)", borderWidth: 1, borderColor: "rgba(16,185,129,0.3)" },
+  ligneIconeTexte: { flexDirection: "row", alignItems: "center", gap: 6 },
+  succesTitre: { flex: 1, color: "#6ee7b7", fontFamily: fonts.interSemiBold, fontSize: 12 },
+  succesTexte: { color: colors.white70, fontFamily: fonts.inter, fontSize: 11, lineHeight: 16 },
+  succesLien: { color: colors.white, fontFamily: fonts.interBold, fontSize: 11, textDecorationLine: "underline" },
+  erreurBloc: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: "rgba(239,68,68,0.15)", borderWidth: 1, borderColor: "rgba(239,68,68,0.3)" },
+  erreurTxt: { flex: 1, color: "#fca5a5", fontFamily: fonts.inter, fontSize: 12 },
+  actionsForm: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.white10 },
+  annuler: { paddingHorizontal: 16, paddingVertical: 10 },
+  annulerTxt: { color: colors.white60, fontFamily: fonts.interSemiBold, fontSize: 12 },
+  enregistrer: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 12 },
+  enregistrerTxt: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
+  groupeTitre: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.interBold, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.8, paddingHorizontal: 8 },
+  groupe: { borderRadius: 16, overflow: "hidden", backgroundColor: "#0c0d14", borderWidth: 1, borderColor: colors.white08 },
+  ligne: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)" },
+  ligneIcon: { width: 32, height: 32, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: colors.white10 },
+  ligneTitre: { color: "rgba(255,255,255,0.9)", fontFamily: fonts.interSemiBold, fontSize: 12 },
+  ligneDetail: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.inter, fontSize: 10, marginTop: 1 },
+  ligneValeur: { color: colors.white50, fontFamily: fonts.inter, fontSize: 12, maxWidth: 110 },
+  badge: { color: colors.white, fontFamily: fonts.interBold, fontSize: 10, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: "hidden", backgroundColor: colors.white10, borderWidth: 1, borderColor: colors.white20, maxWidth: 110 },
+  texte: { color: colors.white60, fontFamily: fonts.inter, fontSize: 12, lineHeight: 18, textAlign: "center" },
+  code: { flexDirection: "row", alignItems: "center", gap: 8, padding: 14, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", borderWidth: 1, borderColor: colors.white10 },
+  codeLabel: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.interSemiBold, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.8 },
+  codeValeur: { color: colors.white, fontFamily: fonts.interBold, fontSize: 14, marginTop: 2 },
+  copier: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12, backgroundColor: colors.white10 },
+  copierTxt: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
+  whatsapp: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 13, borderRadius: 16, backgroundColor: "#25D366" },
+  whatsappTxt: { color: colors.black, fontFamily: fonts.interBold, fontSize: 12 },
+  vide: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.inter, fontSize: 12, textAlign: "center", paddingVertical: 24 },
+  item: { padding: 14, gap: 6, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.4)", borderWidth: 1, borderColor: colors.white10 },
   itemHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  itemTitre: { flex: 1, color: colors.white, fontFamily: fonts.interBold, fontSize: 13 },
-  itemTexteFort: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 13 },
-  itemTexte: { color: colors.white85, fontFamily: fonts.inter, fontSize: 13, lineHeight: 19 },
-  itemDate: { color: colors.white50, fontFamily: fonts.inter, fontSize: 11 },
+  itemTitre: { flex: 1, color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
+  itemTexteFort: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 12 },
+  itemTexte: { color: colors.white85, fontFamily: fonts.inter, fontSize: 12, lineHeight: 18 },
+  itemDate: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.inter, fontSize: 10 },
   note: { flexDirection: "row", alignItems: "center", gap: 3 },
   noteText: { color: colors.amber, fontFamily: fonts.interBold, fontSize: 12 },
-  reponse: { padding: 10, gap: 4, borderRadius: 10, backgroundColor: "rgba(245,158,11,0.1)", borderWidth: 1, borderColor: "rgba(245,158,11,0.3)" },
+  reponse: { padding: 10, gap: 4, borderRadius: 12, backgroundColor: "rgba(245,158,11,0.1)", borderWidth: 1, borderColor: "rgba(245,158,11,0.3)" },
   reponseTitre: { color: colors.amber, fontFamily: fonts.interBold, fontSize: 11 },
   abo: { flexDirection: "row", alignItems: "center", gap: 12 },
   aboLogo: { width: 42, height: 42, borderRadius: 12, overflow: "hidden", backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
-  sousTitre: { color: colors.white70, fontFamily: fonts.interMedium, fontSize: 13, marginTop: 4 },
-  erreur: { color: "#fca5a5", fontFamily: fonts.interMedium, fontSize: 13 },
 });

@@ -15,6 +15,12 @@ import { useAuth } from "@/providers/AuthProvider";
  */
 const cle = (userId: string) => `otelix_gifts_seen_at:${userId}`;
 
+/** Dernière visite de l'écran Cadeaux (ms), lue avant de marquer les cadeaux comme vus. */
+export async function lireVuLe(userId: string): Promise<number> {
+  const v = await AsyncStorage.getItem(cle(userId)).catch(() => null);
+  return v ? new Date(v).getTime() || 0 : 0;
+}
+
 export function useNouveauxCadeaux() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();

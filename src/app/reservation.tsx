@@ -479,7 +479,7 @@ function ResultatPaiement({ resultat, hotelNom }: { resultat: Resultat; hotelNom
       <Icon name={contenu.icon} size={72} color={contenu.color} />
       <Text style={styles.resultatTitre}>{contenu.titre}</Text>
       <Text style={styles.resultatTexte}>{contenu.texte}</Text>
-      <Button label="Mon carnet de voyage" onPress={() => router.replace("/profil")} style={{ alignSelf: "stretch" }} />
+      <Button label="Mon carnet de voyage" onPress={() => router.replace("/carnet")} style={{ alignSelf: "stretch" }} />
       <Button label="Retour à l'accueil" variant="ghost" onPress={() => router.replace("/")} />
     </View>
   );

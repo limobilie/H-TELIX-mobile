@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from "react";
-import { BackHandler, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from "react";
+import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView as WebViewNatif, type WebViewMessageEvent, type WebViewNavigation } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewErrorEvent } from "react-native-webview/lib/WebViewTypes";
@@ -111,7 +111,15 @@ export default function WebScreen() {
     gcTime: 0,
     staleTime: Infinity,
     retry: false,
-    queryFn: () => api<Jeton>("/api/auth/session-web/jeton", { method: "POST", body: { next: cheminSur } }),
+    queryFn: async () => {
+      const r = await api<Jeton | null>("/api/auth/session-web/jeton", { method: "POST", body: { next: cheminSur } });
+      // Réponse sans jeton (ex. serveur qui ne connaît pas encore cette route et
+      // renvoie une page HTML) : erreur visible plutôt qu'un chargement sans fin.
+      if (!r || typeof r.tokenHash !== "string" || !r.tokenHash) {
+        throw new Error("Le serveur n'a pas pu ouvrir votre espace. Réessayez plus tard ou mettez à jour le site.");
+      }
+      return r;
+    },
   });
   const jeton = demande.data ?? null;
   const erreur = erreurPage ?? (demande.error instanceof Error ? demande.error.message : demande.error ? "Une erreur est survenue." : null);
@@ -146,6 +154,22 @@ export default function WebScreen() {
     return false;
   };
 
+  // Formulaire POST vers /api/auth/session-web. Android envoie toujours un
+  // POST de WebView en application/x-www-form-urlencoded et refuse les en-têtes
+  // (« source.headers is not supported when using POST ») : en-tête seulement
+  // sur iOS. Objet mémorisé : un nouvel objet à chaque rendu relancerait le
+  // chargement de la page.
+  const source = useMemo(() => {
+    if (!jeton) return null;
+    const corps = `token_hash=${encodeURIComponent(jeton.tokenHash)}&uid=${encodeURIComponent(jeton.userId)}&next=${encodeURIComponent(jeton.next)}`;
+    return {
+      uri: `${API_URL}/api/auth/session-web`,
+      method: "POST",
+      body: corps,
+      ...(Platform.OS === "ios" ? { headers: { "Content-Type": "application/x-www-form-urlencoded" } } : {}),
+    };
+  }, [jeton]);
+
   if (!connecte) {
     return (
       <View style={styles.root}>
@@ -160,9 +184,6 @@ export default function WebScreen() {
     );
   }
 
-  const corps = jeton
-    ? `token_hash=${encodeURIComponent(jeton.tokenHash)}&uid=${encodeURIComponent(jeton.userId)}&next=${encodeURIComponent(jeton.next)}`
-    : "";
 
   return (
     <View style={styles.root}>
@@ -183,18 +204,13 @@ export default function WebScreen() {
 
       {erreur ? (
         <Message icon="cloud-off" title="Espace indisponible" text={erreur} actionLabel="Réessayer" onAction={reessayer} />
-      ) : !jeton ? (
+      ) : !source ? (
         <Loading />
       ) : (
         <View style={{ flex: 1 }}>
           <WebView
             ref={webRef}
-            source={{
-              uri: `${API_URL}/api/auth/session-web`,
-              method: "POST",
-              body: corps,
-              headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            }}
+            source={source}
             style={{ backgroundColor: colors.background }}
             originWhitelist={["*"]}
             injectedJavaScriptBeforeContentLoaded={SCRIPT_AVANT_CHARGEMENT}
