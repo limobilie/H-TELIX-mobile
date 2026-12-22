@@ -304,12 +304,41 @@ function Lecteur({
     return () => sub.remove();
   }, [player, onFin]);
 
+  // Erreur de lecture : jusqu'à 2 nouveaux essais avant « Vidéo non disponible »
+  // (comme le web : une coupure réseau passagère ne masque pas la vidéo pour de bon).
+  const lectureVoulue = useRef(playing && !outro);
   useEffect(() => {
+    lectureVoulue.current = playing && !outro;
+  }, [playing, outro]);
+  useEffect(() => {
+    let essais = 0;
+    let minuteur: ReturnType<typeof setTimeout> | null = null;
+    let actif = true;
     const sub = player.addListener("statusChange", ({ status }) => {
-      if (status === "error") onErreur();
+      if (status !== "error") return;
+      if (essais >= 2) {
+        onErreur();
+        return;
+      }
+      essais += 1;
+      if (minuteur) clearTimeout(minuteur);
+      minuteur = setTimeout(() => {
+        minuteur = null;
+        if (!actif) return;
+        player
+          .replaceAsync(uri)
+          .then(() => {
+            if (actif && lectureVoulue.current) player.play();
+          })
+          .catch(() => onErreur());
+      }, 800 * essais);
     });
-    return () => sub.remove();
-  }, [player, onErreur]);
+    return () => {
+      actif = false;
+      if (minuteur) clearTimeout(minuteur);
+      sub.remove();
+    };
+  }, [player, uri, onErreur]);
 
   // Dimensions de la vidéo (équivalent de videoWidth / videoHeight du web).
   useEffect(() => {

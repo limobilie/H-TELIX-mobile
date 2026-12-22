@@ -19,6 +19,11 @@ export async function choisirVideo(source: "galerie" | "camera"): Promise<Result
     videoMaxDuration: DUREE_MAX,
     allowsEditing: true,
     quality: 1,
+    // iPhone : vidéo convertie en H.264 (1080p max) au lieu du HEVC d'origine,
+    // illisible sur une partie des appareils — le serveur refuse le HEVC
+    // (web lib/video/formatVideo.ts). Option marquée obsolète mais toujours
+    // appliquée par expo-image-picker sur iOS ; sans effet sur Android.
+    videoExportPreset: ImagePicker.VideoExportPreset.H264_1920x1080,
   };
   let r: ImagePicker.ImagePickerResult;
   if (source === "camera") {
