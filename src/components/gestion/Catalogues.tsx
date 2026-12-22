@@ -30,6 +30,7 @@ import {
 import { alerte } from "@/lib/alerte";
 import { dateCourte, dateHeure } from "@/lib/format";
 import { useT } from "@/providers/LangProvider";
+import { urlMedia } from "@/lib/config";
 import { colors, fonts } from "@/theme";
 
 const ROUGE = "#F43F5E";
@@ -434,7 +435,7 @@ export function CatalogueImmobilier({ Enveloppe, peutSupprimer = true }: Options
             <View style={styles.photos}>
               {form.b.images.map((url, i) => (
                 <View key={`${url}-${i}`}>
-                  <Image source={{ uri: url }} style={styles.photo} contentFit="cover" />
+                  <Image source={{ uri: urlMedia(url) ?? undefined }} style={styles.photo} contentFit="cover" />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={Tauto("Retirer")}
@@ -542,9 +543,10 @@ function Kpi({ libelle, valeur, couleur }: { libelle: string; valeur: string; co
 }
 
 function Vignette({ uri }: { uri?: string | null }) {
-  // Les images Storiz par défaut sont des chemins du site : seules les URL complètes s'affichent ici.
-  return uri && /^https?:\/\//.test(uri)
-    ? <Image source={{ uri }} style={styles.vignette} contentFit="cover" />
+  // Les images Storiz par défaut sont des chemins du site : complétés par urlMedia.
+  const url = urlMedia(uri);
+  return url
+    ? <Image source={{ uri: url }} style={styles.vignette} contentFit="cover" />
     : <View style={[styles.vignette, { alignItems: "center", justifyContent: "center" }]}><Icon name="image" size={20} color={colors.white50} /></View>;
 }
 

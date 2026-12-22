@@ -15,6 +15,7 @@ import { api, ApiError, qs } from "@/lib/api";
 import { dateCourte, nombre, nomVoyageur } from "@/lib/format";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
+import { urlMedia } from "@/lib/config";
 import { Tr } from "@/components/ui/Tr";
 
 interface Produit {
@@ -151,8 +152,8 @@ export default function BoutiqueScreen() {
                 {(produits.data ?? []).map((p) => (
                   <Pressable key={p.id} onPress={() => setProduit(p)} style={[styles.carte, { width: tuile }]} accessibilityRole="button" accessibilityLabel={p.titre}>
                     <View style={[styles.visuel, { height: tuile * 1.3 }]}>
-                      {p.images?.[0] ? (
-                        <Image source={{ uri: p.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+                      {urlMedia(p.images?.[0]) ? (
+                        <Image source={{ uri: urlMedia(p.images?.[0]) ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
                       ) : (
                         <Icon name="checkroom" size={36} color={colors.white20} />
                       )}
@@ -199,7 +200,7 @@ function LigneCommande({ commande: c }: { commande: Commande }) {
   return (
     <View style={styles.commande}>
       <View style={styles.commandeImage}>
-        {c.product?.images?.[0] ? <Image source={{ uri: c.product.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="checkroom" size={24} color={colors.white20} />}
+        {urlMedia(c.product?.images?.[0]) ? <Image source={{ uri: urlMedia(c.product?.images?.[0]) ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="checkroom" size={24} color={colors.white20} />}
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.titre} numberOfLines={1}>{c.product?.titre ?? "Article STORIZ"}</Text>
@@ -284,7 +285,7 @@ function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | nu
       {(produit.images ?? []).length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {(produit.images ?? []).map((img) => (
-            <Image key={img} source={{ uri: img }} style={styles.photo} contentFit="cover" />
+            <Image key={img} source={{ uri: urlMedia(img) ?? undefined }} style={styles.photo} contentFit="cover" />
           ))}
         </ScrollView>
       ) : null}

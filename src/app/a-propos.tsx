@@ -17,9 +17,9 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
   {
     titre: "OTELIX",
     liens: [
-      { icon: "info-outline", titre: "À propos d'OTELIX", detail: "Mission, services, écosystème", chemin: "/a-propos" },
-      { icon: "apartment", titre: "Pour les hôteliers", detail: "Gérer votre établissement avec OTELIX", chemin: "/pour-les-hoteliers" },
-      { icon: "workspace-premium", titre: "Offre Prestige", detail: "Pour les établissements haut de gamme", chemin: "/pour-les-hoteliers/prestige" },
+      { icon: "info-outline", titre: "À propos d'OTELIX", detail: "Mission, services, écosystème", chemin: "/a-propos", ecran: { pathname: "/presentation/[page]", params: { page: "a-propos" } } },
+      { icon: "apartment", titre: "Pour les hôteliers", detail: "Gérer votre établissement avec OTELIX", chemin: "/pour-les-hoteliers", ecran: { pathname: "/presentation/[page]", params: { page: "pour-les-hoteliers" } } },
+      { icon: "workspace-premium", titre: "Offre Prestige", detail: "Pour les établissements haut de gamme", chemin: "/pour-les-hoteliers/prestige", ecran: { pathname: "/presentation/[page]", params: { page: "prestige" } } },
     ],
   },
   {
@@ -32,14 +32,14 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
   },
   {
     titre: "Crédits",
-    liens: [{ icon: "favorite-border", titre: "Conçue et développée par Léonie", chemin: "/leonie" }],
+    liens: [{ icon: "favorite-border", titre: "Conçue et développée par Léonie", chemin: "/leonie", ecran: "/leonie" }],
   },
 ];
 
 /**
  * À propos — accessible sans compte (profil, connexion) : présentation
- * d'OTELIX, offre aux hôteliers et crédits (ouverts dans le navigateur
- * intégré), pages légales en écrans natifs, plus la version de l'appli.
+ * d'OTELIX, offre aux hôteliers, pages légales et crédits, tous en écrans
+ * natifs, plus la version de l'appli.
  */
 export default function AProposScreen() {
   const insets = useSafeAreaInsets();

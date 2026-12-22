@@ -19,3 +19,13 @@ export const STORIZ_URL = "https://www.storiz.ci";
 
 /** Retour du paiement Jèko vers l'appli (voir web/app/api/jeko/retour-app). */
 export const PAIEMENT_RETOUR_URL = "otelix://paiement";
+
+/**
+ * Adresse complète d'une image : le web enregistre parfois un chemin du site
+ * (« /images/… »), que le navigateur complète seul mais pas l'appli.
+ */
+export function urlMedia(u: string | null | undefined): string | null {
+  if (!u) return null;
+  if (u.startsWith("//")) return `https:${u}`;
+  return u.startsWith("/") ? `${API_URL}${u}` : u;
+}

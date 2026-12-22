@@ -16,6 +16,7 @@ import { useActionsVideoPartenaire, useTableauPartenaire, type PartenaireDemande
 import { alerte } from "@/lib/alerte";
 import { dateCourte } from "@/lib/format";
 import { useT } from "@/providers/LangProvider";
+import { urlMedia } from "@/lib/config";
 import { colors, fonts } from "@/theme";
 
 const STATUT_DEMANDE: Record<string, { libelle: string; couleur: string }> = {
@@ -285,7 +286,7 @@ function CarteDemande({ d }: { d: PartenaireDemande }) {
 function Apercu({ image, titre, detail, prix }: { image?: string; titre: string; detail: string; prix: number }) {
   return (
     <View style={[stylesPro.carte, styles.apercu]}>
-      {image && /^https?:\/\//.test(image) ? <Image source={{ uri: image }} style={styles.vignette} contentFit="cover" /> : <View style={[styles.vignette, styles.logoVide]} />}
+      {urlMedia(image) ? <Image source={{ uri: urlMedia(image) ?? undefined }} style={styles.vignette} contentFit="cover" /> : <View style={[styles.vignette, styles.logoVide]} />}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={stylesPro.titre} numberOfLines={1}>{titre}</Text>
         <Text style={stylesPro.petit} numberOfLines={1}>{detail}</Text>

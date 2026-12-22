@@ -54,7 +54,7 @@ type Liste = "avis" | "commentaires" | "abonnements" | null;
  *     ambiance de voyage, mot de passe et sécurité) puis Enregistrer ;
  *  2. Compte & fiche voyageur · Fidélité & récompenses · Activité & contenus ·
  *     Portails & assistance ;
- *  3. Connexion (changer de compte, se déconnecter, version).
+ *  3. Informations légales, puis Connexion (changer de compte, se déconnecter, version).
  * Propres à l'appli : notifications du téléphone (dans Portails & assistance),
  * informations légales et suppression du compte (exigées par les stores).
  */
@@ -146,15 +146,15 @@ export default function CompteScreen() {
           <LignePush />
         </Groupe>
 
-        {/* 3. Connexion : changer de compte, se déconnecter, version */}
-        <SectionConnexion />
-
         {/* Pages légales (exigées dans l'appli par les stores) */}
         <Groupe titre="Informations légales">
           <Ligne icon="gavel" titre="Conditions générales d'utilisation" onPress={() => router.push({ pathname: "/legal/[page]", params: { page: "contrat-client" } })} />
           <Ligne icon="privacy-tip" titre="Politique de confidentialité" onPress={() => router.push({ pathname: "/legal/[page]", params: { page: "confidentialite" } })} />
           <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, crédits, version de l'appli" onPress={() => router.push("/a-propos")} dernier />
         </Groupe>
+
+        {/* 3. Connexion : changer de compte, se déconnecter, version */}
+        <SectionConnexion />
 
         <Groupe>
           <Ligne icon="delete-forever" titre="Supprimer mon compte" danger onPress={() => setSuppression(true)} dernier />
