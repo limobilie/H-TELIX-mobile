@@ -10,7 +10,6 @@ import { SignalementSheet } from "@/components/support/SignalementSheet";
 import { Button } from "@/components/ui/Button";
 import { ChampDate } from "@/components/ui/ChampDate";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { Sheet } from "@/components/ui/Sheet";
 import { Stars } from "@/components/ui/Stars";
 import { Loading, Message } from "@/components/ui/States";
 import { Tr } from "@/components/ui/Tr";
@@ -28,7 +27,7 @@ import type { TravelerHiddenVideo, TravelerVideo } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
-import { MenuProfil } from "./MenuProfil";
+import { AProposVoyageurSheet } from "./AProposVoyageurSheet";
 
 type Onglet = "videos" | "hotels";
 const VERT = "#22c55e";
@@ -144,7 +143,6 @@ export function ProfilVoyageur({ idOuPseudo, dansOnglet = false }: { idOuPseudo:
   const [lecture, setLecture] = useState<TravelerVideo | null>(null);
   const [aPropos, setAPropos] = useState(false);
   const [signalement, setSignalement] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [social, setSocial] = useState<OngletSocial | null>(null);
   const [videosSupprimees, setVideosSupprimees] = useState<string[]>([]);
 
@@ -323,14 +321,13 @@ export function ProfilVoyageur({ idOuPseudo, dansOnglet = false }: { idOuPseudo:
 
       {/* Boutons d'action */}
       {proprietaire ? (
-        <View style={styles.boutons}>
-          <BoutonCarre label="À PROPOS" onPress={() => setAPropos(true)} />
-          {t.missWe ? <BoutonCarre label="STATISTIQUES" icone="leaderboard" couleur={colors.hospitalityGold} onPress={() => router.push("/miss-statistiques")} /> : null}
-          {t.estCreateur ? <BoutonCarre label="MON ESPACE" icone="space-dashboard" couleur="#FF4D55" onPress={() => router.push("/createur")} /> : null}
-          <Pressable onPress={() => router.push("/compte")} style={({ pressed }) => [styles.engrenage, pressed && styles.appui]} accessibilityLabel={Tauto("Paramètres et modification du profil")}>
-            <Icon name="settings" size={20} color={colors.white} />
-          </Pressable>
-        </View>
+        // À propos et Paramètres : dans le Menu (☰ en haut à droite, écran /compte).
+        t.missWe || t.estCreateur ? (
+          <View style={styles.boutons}>
+            {t.missWe ? <BoutonCarre label="STATISTIQUES" icone="leaderboard" couleur={colors.hospitalityGold} onPress={() => router.push("/miss-statistiques")} /> : null}
+            {t.estCreateur ? <BoutonCarre label="MON ESPACE" icone="space-dashboard" couleur="#FF4D55" onPress={() => router.push("/createur")} /> : null}
+          </View>
+        ) : null
       ) : (
         <View style={styles.boutons}>
           <BoutonCarre label="À PROPOS" onPress={() => setAPropos(true)} />
@@ -541,39 +538,26 @@ export function ProfilVoyageur({ idOuPseudo, dansOnglet = false }: { idOuPseudo:
         dansOnglet={dansOnglet}
         bascule={estVraiProprietaire ? { proprietaire, onPress: () => setForcerVue(!proprietaire) } : undefined}
         onPartager={partager}
-        onMenu={dansOnglet && estVraiProprietaire ? () => setMenu(true) : undefined}
+        onMenu={estVraiProprietaire ? () => router.push("/compte") : undefined}
       />
 
       <VideoPlayerModal uri={lecture?.video_url ?? null} caption={lecture?.caption} onClose={() => setLecture(null)} />
 
       {/* À propos du voyageur (modale du site) */}
-      <Sheet visible={aPropos} onClose={() => setAPropos(false)} title={Tauto("À propos du voyageur")} icon="badge">
-        <Ligne libelle="Mode de voyage favori" valeur={t.modeVoyage || "Vacances"} />
-        <Ligne libelle="Séjours effectués" valeur={`${t.nbSejours} ${Tauto("séjour(s)")}`} couleur={colors.hospitalityGold} />
-        {t.memberSince ? <Ligne libelle="Membre depuis" valeur={moisAnnee(t.memberSince)} /> : null}
-        {t.bio ? (
-          <View style={styles.ligne}>
-            <Text style={styles.ligneLibelle}><Tr>{"Biographie"}</Tr></Text>
-            <Text style={styles.bio}>{t.bio}</Text>
-          </View>
-        ) : null}
-        <Button
-          label="Signaler"
-          icon="flag"
-          variant="secondary"
-          onPress={() => {
-            setAPropos(false);
-            setSignalement(true);
-          }}
-        />
-        <Button label="Fermer" variant="ghost" onPress={() => setAPropos(false)} />
-      </Sheet>
+      <AProposVoyageurSheet
+        visible={aPropos}
+        onClose={() => setAPropos(false)}
+        voyageur={t}
+        onSignaler={() => {
+          setAPropos(false);
+          setSignalement(true);
+        }}
+      />
 
       {estVraiProprietaire ? (
         <SocialListsSheet visible={social !== null} onglet={social ?? "fans"} onOnglet={setSocial} onClose={() => setSocial(null)} />
       ) : null}
       <SignalementSheet visible={signalement} onClose={() => setSignalement(false)} profileId={t.id} />
-      {dansOnglet ? <MenuProfil visible={menu} onClose={() => setMenu(false)} /> : null}
     </View>
   );
 }
@@ -687,15 +671,6 @@ function OngletBtn({ actif, label, onPress }: { actif: boolean; label: string; o
   );
 }
 
-function Ligne({ libelle, valeur, couleur }: { libelle: string; valeur: string; couleur?: string }) {
-  return (
-    <View style={[styles.ligne, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
-      <Text style={styles.ligneLibelle}><Tr>{libelle}</Tr></Text>
-      <Text style={[styles.ligneValeur, couleur ? { color: couleur } : null]}>{valeur}</Text>
-    </View>
-  );
-}
-
 function FiltreGalerie({ valeur, total, affiches, onChange }: { valeur: Filtre; total: number; affiches: number; onChange: (f: Filtre) => void }) {
   const { Tauto } = useT();
   const presets: { cle: Preset; libelle: string }[] = [
@@ -795,7 +770,6 @@ const styles = StyleSheet.create({
   badgeMode: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: colors.white10 },
   badgeModeTxt: { color: colors.white85, fontFamily: fonts.interMedium, fontSize: 11, textTransform: "capitalize" },
   badge: { fontFamily: fonts.interBold, fontSize: 11, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", textTransform: "uppercase" },
-  bio: { color: colors.white85, fontFamily: fonts.inter, fontSize: 13, lineHeight: 19 },
   muted: { color: colors.white50, fontFamily: fonts.inter, fontSize: 13, textAlign: "center" },
   stats: { flexDirection: "row", marginHorizontal: 16, marginTop: 18, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.03)", borderWidth: 1, borderColor: colors.white10 },
   stat: { flex: 1, alignItems: "center", paddingVertical: 12, paddingHorizontal: 2 },
@@ -805,7 +779,6 @@ const styles = StyleSheet.create({
   carre: { flex: 1, height: 42, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 },
   appui: { backgroundColor: "rgba(255,255,255,0.08)", transform: [{ scale: 0.97 }] },
   carreTxt: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 12, textTransform: "uppercase" },
-  engrenage: { width: 42, height: 42, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   actions: { marginHorizontal: 16, marginTop: 18, padding: 12, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.025)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", gap: 12 },
   grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 10 },
   action: { width: "25%", alignItems: "center", gap: 6 },
@@ -855,7 +828,6 @@ const styles = StyleSheet.create({
   hotel: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, padding: 12, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },
   hotelImg: { width: 64, height: 64, borderRadius: 10, overflow: "hidden", backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
   hotelNom: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 15 },
-  ligne: { padding: 12, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.03)", borderWidth: 1, borderColor: colors.white10, gap: 4 },
   ligneLibelle: { color: colors.white50, fontFamily: fonts.interSemiBold, fontSize: 12 },
   ligneValeur: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12, textTransform: "capitalize" },
   masquees: { borderRadius: 14, borderWidth: 1, borderColor: colors.white10, backgroundColor: "rgba(255,255,255,0.02)", padding: 12, gap: 10 },

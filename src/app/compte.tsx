@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionConnexion } from "@/components/compte/SectionConnexion";
+import { AProposVoyageurSheet } from "@/components/profil/AProposVoyageurSheet";
 import { SuppressionCompteSheet } from "@/components/compte/SuppressionCompteSheet";
 import { Choice } from "@/components/ui/Choice";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -14,10 +15,12 @@ import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { Sheet } from "@/components/ui/Sheet";
 import { Loading, Message } from "@/components/ui/States";
 import { Tr } from "@/components/ui/Tr";
-import { useClientProfile, useCoupsDeCoeur, useMesAbonnements, useMesAvis, useMesCommentaires } from "@/hooks/queries";
+import { useClientProfile, useCoupsDeCoeur, useMesAbonnements, useMesAvis, useMesCommentaires, useTravelerProfile } from "@/hooks/queries";
+import { useNouveauxCadeaux } from "@/hooks/useNouveauxCadeaux";
 import { alerte } from "@/lib/alerte";
 import { api, ApiError, qs } from "@/lib/api";
 import { API_URL } from "@/lib/config";
+import { accueilPro } from "@/lib/espaces";
 import { capitaliser, dateCourte } from "@/lib/format";
 import { lireHistorique } from "@/lib/historique";
 import { LANGS } from "@/lib/i18n";
@@ -46,7 +49,13 @@ const ROSE = "#FF4D55";
 
 type Liste = "avis" | "commentaires" | "abonnements" | null;
 
+// Rôles qui ont un espace professionnel (écran /pro, voir lib/espaces.ts).
+const ROLES_PRO = ["hotel_admin", "hotel_staff", "superadmin", "super_admin", "comptable", "commercial", "responsable_commercial", "partenaire"];
+
 /**
+ * Menu du profil (bouton ☰) : raccourcis de l'ancien tiroir Menu (espace pro,
+ * À propos, séjour, compte) puis tout le contenu « Paramètres et compte ».
+ *
  * Paramètres et compte — même contenu et même ordre que la fenêtre
  * « Paramètres et compte » du site (web/components/client/EditProfileModal,
  * ouverte par l'engrenage du profil) :
@@ -60,7 +69,11 @@ type Liste = "avis" | "commentaires" | "abonnements" | null;
  */
 export default function CompteScreen() {
   const insets = useSafeAreaInsets();
-  const { session } = useAuth();
+  const { session, userId, role } = useAuth();
+  const cadeaux = useNouveauxCadeaux();
+  const voyageur = useTravelerProfile(userId ?? undefined, userId);
+  const [aPropos, setAPropos] = useState(false);
+  const estPro = role ? ROLES_PRO.includes(role) : false;
   const { Tauto, lang, setLang } = useT();
   const profil = useClientProfile();
   const avis = useMesAvis();
@@ -83,7 +96,7 @@ export default function CompteScreen() {
   if (!session) {
     return (
       <View style={styles.page}>
-        <ScreenHeader title="Paramètres et compte" />
+        <ScreenHeader title="Menu" />
         <Message icon="person" title="Mon compte" text="Connectez-vous pour gérer votre compte." actionLabel="Se connecter" onAction={() => router.push("/connexion")} />
       </View>
     );
@@ -93,7 +106,7 @@ export default function CompteScreen() {
   if (!p) {
     return (
       <View style={styles.page}>
-        <ScreenHeader title="Paramètres et compte" />
+        <ScreenHeader title="Menu" />
         <Message icon="error-outline" title="Profil indisponible" actionLabel="Réessayer" onAction={() => profil.refetch()} />
       </View>
     );
@@ -105,7 +118,7 @@ export default function CompteScreen() {
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Paramètres et compte" />
+      <ScreenHeader title="Menu" />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: insets.bottom + 32 }}
@@ -117,16 +130,41 @@ export default function CompteScreen() {
           />
         }
       >
-        <Text style={styles.intro}><Tr>{"Gérez votre identité voyageur, la sécurité et toutes vos options."}</Tr></Text>
+        <Text style={styles.intro}><Tr>{"Vos raccourcis, votre identité voyageur, la sécurité et toutes vos options."}</Tr></Text>
+
+        {/* Raccourcis (ancien tiroir Menu) */}
+        {estPro ? (
+          <Groupe>
+            <Ligne icon="work-outline" titre="Mon espace professionnel" onPress={() => router.push((accueilPro(role) ?? "/pro") as never)} dernier />
+          </Groupe>
+        ) : null}
+
+        <Groupe titre="Mon profil">
+          <Ligne icon="badge" titre="À propos" detail="Mode de voyage, séjours, biographie" onPress={() => setAPropos(true)} />
+          <Ligne icon="share" titre="Partager le profil" detail="Lien direct vers votre fiche voyageur" onPress={partagerProfil} dernier />
+        </Groupe>
+
+        <Groupe titre="Mon séjour">
+          <Ligne icon="key" titre="Pass séjour" onPress={() => router.push("/sejour")} />
+          <Ligne icon="menu-book" titre="Ouvrir mon carnet de voyage" onPress={() => router.push("/carnet")} />
+          <Ligne icon="room-service" titre="Room service" onPress={() => router.push("/room-service")} />
+          <Ligne icon="local-taxi" titre="Réserver un taxi" onPress={() => router.push("/taxi")} />
+          <Ligne icon="sensors" titre="Lives" onPress={() => router.push("/lives")} />
+          <Ligne icon="qr-code-scanner" titre="Scanner un QR code de l’hôtel" onPress={() => router.push("/scanner")} dernier />
+        </Groupe>
+
+        <Groupe titre="Mon compte">
+          <Ligne icon="redeem" titre="Cadeaux" valeur={cadeaux.total > 0 ? String(cadeaux.total) : undefined} onPress={() => router.push("/cadeaux")} />
+          <Ligne icon="insights" titre="Statistiques" onPress={() => router.push("/depenses")} />
+          <Ligne icon="support-agent" titre="Majordome IA" onPress={() => router.push("/majordome")} />
+          <Ligne icon="video-library" titre="Espace créateur" onPress={() => router.push("/createur")} />
+          <Ligne icon="video-library" titre="Mes publications" onPress={() => router.push("/mes-videos")} dernier />
+        </Groupe>
 
         {/* 1. Informations du compte */}
         <FormulaireCompte key={p.id} profil={p} />
 
         {/* 2. Réglages du compte */}
-        <Groupe titre="Compte & Fiche Voyageur">
-          <Ligne icon="share" titre="Partager le profil" detail="Lien direct vers votre fiche voyageur" onPress={partagerProfil} dernier />
-        </Groupe>
-
         <Groupe titre="Fidélité & Récompenses">
           <Ligne icon="group-add" titre="Parrainage Voyageur (+50 pts)" detail="Invitez vos proches et gagnez des points bonus" badge={p.referralCode} onPress={() => setParrainage(true)} dernier />
         </Groupe>
@@ -162,6 +200,8 @@ export default function CompteScreen() {
       </ScrollView>
 
       <SuppressionCompteSheet visible={suppression} onClose={() => setSuppression(false)} />
+
+      <AProposVoyageurSheet visible={aPropos} onClose={() => setAPropos(false)} voyageur={voyageur.data} />
 
       <Sheet visible={choixLangue} onClose={() => setChoixLangue(false)} title="Langue d'affichage" subtitle="Choisissez votre langue préférée" icon="language">
         <View style={{ gap: 10 }}>
