@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { Image } from "expo-image";
+import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +10,7 @@ import { Tr } from "@/components/ui/Tr";
 import { API_URL } from "@/lib/config";
 import { colors, fonts } from "@/theme";
 
-type Lien = { icon: IconName; titre: string; detail?: string; chemin: string };
+type Lien = { icon: IconName; titre: string; detail?: string; chemin: string; ecran?: Href };
 
 /** Pages du site (textes fr/en tenus à jour au même endroit que le web). */
 const GROUPES: { titre: string; liens: Lien[] }[] = [
@@ -24,9 +25,9 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
   {
     titre: "Informations légales",
     liens: [
-      { icon: "gavel", titre: "Conditions générales d'utilisation", chemin: "/contrat-client" },
-      { icon: "privacy-tip", titre: "Politique de confidentialité", chemin: "/confidentialite" },
-      { icon: "article", titre: "Mentions légales", chemin: "/mentions-legales" },
+      { icon: "gavel", titre: "Conditions générales d'utilisation", chemin: "/contrat-client", ecran: { pathname: "/legal/[page]", params: { page: "contrat-client" } } },
+      { icon: "privacy-tip", titre: "Politique de confidentialité", chemin: "/confidentialite", ecran: { pathname: "/legal/[page]", params: { page: "confidentialite" } } },
+      { icon: "article", titre: "Mentions légales", chemin: "/mentions-legales", ecran: { pathname: "/legal/[page]", params: { page: "mentions-legales" } } },
     ],
   },
   {
@@ -37,8 +38,8 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
 
 /**
  * À propos — accessible sans compte (profil, connexion) : présentation
- * d'OTELIX, offre aux hôteliers, pages légales et crédits, ouvertes dans le
- * navigateur intégré, plus la version de l'appli.
+ * d'OTELIX, offre aux hôteliers et crédits (ouverts dans le navigateur
+ * intégré), pages légales en écrans natifs, plus la version de l'appli.
  */
 export default function AProposScreen() {
   const insets = useSafeAreaInsets();
@@ -61,13 +62,13 @@ export default function AProposScreen() {
             <Text style={styles.groupe}><Tr>{g.titre}</Tr></Text>
             <View style={styles.carte}>
               {g.liens.map((l, i) => (
-                <Pressable key={l.chemin} onPress={() => ouvrir(l.chemin)} style={[styles.ligne, i > 0 && styles.separateur]}>
+                <Pressable key={l.chemin} onPress={() => (l.ecran ? router.push(l.ecran) : ouvrir(l.chemin))} style={[styles.ligne, i > 0 && styles.separateur]}>
                   <Icon name={l.icon} size={20} color={colors.otelixRed} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.titre}><Tr>{l.titre}</Tr></Text>
                     {l.detail ? <Text style={styles.detail}><Tr>{l.detail}</Tr></Text> : null}
                   </View>
-                  <Icon name="open-in-new" size={16} color={colors.white50} />
+                  <Icon name={l.ecran ? "chevron-right" : "open-in-new"} size={l.ecran ? 20 : 16} color={colors.white50} />
                 </Pressable>
               ))}
             </View>

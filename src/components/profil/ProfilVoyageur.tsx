@@ -665,8 +665,8 @@ function Action({
 }) {
   return (
     <Pressable onPress={onPress} style={styles.action}>
-      <View style={[styles.actionRond, image ? { overflow: "hidden" } : null]}>
-        {image ? <Image source={image} style={{ width: "100%", height: "100%", transform: [{ scale: 1.1 }] }} contentFit="cover" /> : null}
+      <View style={styles.actionRond}>
+        {image ? <Image source={image} style={styles.actionImage} contentFit="cover" /> : null}
         {icone ? <Icon name={icone} size={22} color={couleur ?? colors.white} /> : null}
         {pastille > 0 ? (
           <View style={styles.actionPastille}>
@@ -810,6 +810,7 @@ const styles = StyleSheet.create({
   grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 10 },
   action: { width: "25%", alignItems: "center", gap: 6 },
   actionRond: { width: 50, height: 50, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", alignItems: "center", justifyContent: "center" },
+  actionImage: { width: 36, height: 36, borderRadius: 10 },
   actionPastille: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: "#E5000A", borderWidth: 2, borderColor: colors.background, alignItems: "center", justifyContent: "center" },
   actionPastilleTxt: { color: colors.white, fontFamily: fonts.interBold, fontSize: 10 },
   actionTxt: { color: colors.white85, fontFamily: fonts.syneBold, fontSize: 11 },

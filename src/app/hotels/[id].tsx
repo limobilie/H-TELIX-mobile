@@ -168,7 +168,7 @@ export default function HotelScreen() {
                     </View>
                     <View style={{ padding: 10, gap: 2 }}>
                       <Text style={styles.chambreNom} numberOfLines={1}>{capitaliser(c.type.replace(/[-_]/g, " "))}</Text>
-                      {c.capacite ? <Text style={styles.chambreInfo}>{c.capacite} pers.{c.surface ? ` · ${c.surface} m²` : ""}</Text> : null}
+                      {c.capacite ? <Text style={styles.chambreInfo}>{c.capacite} <Tr>pers.</Tr>{c.surface ? ` · ${c.surface} m²` : ""}</Text> : null}
                       {c.tarif_nuit ? <Text style={styles.chambrePrix}>{nombre(c.tarif_nuit)} FCFA <Text style={styles.chambreInfo}><Tr>{"/ nuit"}</Tr></Text></Text> : null}
                     </View>
                   </Pressable>

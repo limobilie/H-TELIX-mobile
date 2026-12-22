@@ -111,7 +111,7 @@ export default function LiveBroadcaster() {
       <View style={[styles.page, styles.centre]}>
         <Icon name="videocam-off" size={56} color={colors.otelixRed} />
         <Text style={styles.fin}><Tr>{"Live terminé"}</Tr></Text>
-        <Text style={styles.info}>{likes} j’aime · merci d’avoir partagé ce moment.</Text>
+        <Text style={styles.info}>{likes} <Tr>j’aime · merci d’avoir partagé ce moment.</Tr></Text>
         <Button label="Retour" onPress={() => router.back()} style={{ alignSelf: "stretch", marginHorizontal: 32 }} />
       </View>
     );

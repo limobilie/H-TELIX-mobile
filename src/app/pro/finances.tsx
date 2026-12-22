@@ -47,7 +47,7 @@ export default function FinancesScreen() {
           {/* Carte du compte */}
           <View style={styles.carteCompte}>
             <View style={stylesPro.ligne}>
-              <Text style={styles.marque}>OTELIX · Jèko</Text>
+              <Text style={styles.marque}><Tr>OTELIX · Jèko</Tr></Text>
               <Icon name="account-balance" size={22} color={colors.white} />
             </View>
             <Text style={styles.solde}>{fcfa(s.totalEnAttenteVersement)}</Text>

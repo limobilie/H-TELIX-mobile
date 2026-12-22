@@ -96,7 +96,7 @@ export function EcranCompte() {
           )}
         </View>
         <Text style={styles.name}>{nomComplet || session.user.email}</Text>
-        {p?.tier ? <Text style={styles.tier}>Niveau {p.tier}</Text> : null}
+        {p?.tier ? <Text style={styles.tier}><Tr>Niveau</Tr> {p.tier}</Text> : null}
       </View>
 
       {p ? (

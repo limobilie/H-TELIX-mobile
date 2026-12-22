@@ -172,7 +172,7 @@ export default function PublierScreen() {
               <Pressable onPress={() => setVideo(null)} style={styles.retirer} accessibilityLabel="Changer de vidéo">
                 <Icon name="close" size={20} />
               </Pressable>
-              {video.duree > DUREE_MAX ? <Text style={styles.note}>Seules les 20 premières secondes seront diffusées.</Text> : null}
+              {video.duree > DUREE_MAX ? <Text style={styles.note}><Tr>Seules les 20 premières secondes seront diffusées.</Tr></Text> : null}
             </View>
           ) : (
             <View style={{ flexDirection: "row", gap: 12 }}>
@@ -180,7 +180,7 @@ export default function PublierScreen() {
               <Source icon="video-library" label="Galerie" onPress={() => choisir("galerie")} />
             </View>
           )}
-          <Text style={styles.note}>20 secondes maximum · 50 Mo maximum</Text>
+          <Text style={styles.note}><Tr>20 secondes maximum · 50 Mo maximum</Tr></Text>
 
           <TextInput value={titre} onChangeText={setTitre} maxLength={80} placeholder="Titre (facultatif)" placeholderTextColor={colors.white50} style={styles.input} />
           <TextInput

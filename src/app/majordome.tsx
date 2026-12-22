@@ -200,7 +200,7 @@ function CarteHotel({ h }: { h: HotelPropose }) {
         </View>
         <Text style={styles.carteLieu} numberOfLines={1}>{[h.quartier, h.ville].filter(Boolean).join(", ")}</Text>
         <Text style={styles.carteChambre}>
-          {h.matchingRoom.type} · {h.matchingRoom.capacite} pers.
+          {h.matchingRoom.type} · {h.matchingRoom.capacite} <Tr>pers.</Tr>
         </Text>
         <Text style={styles.cartePrix}>
           {fcfa(h.matchingRoom.totalNuitAvecFrais)} <Text style={styles.carteNuit}><Tr>{"/ nuit, frais inclus"}</Tr></Text>

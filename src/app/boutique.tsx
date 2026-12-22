@@ -331,7 +331,7 @@ function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | nu
           <View style={styles.info}>
             <Icon name="info" size={16} color={colors.white60} />
             <Text style={styles.infoText}>
-              Aucun paiement en ligne : STORIZ vous contacte pour régler la commande. Vos {nombre(Math.round(total * 0.01))} points de cashback sont crédités à la livraison.
+              <Tr>Aucun paiement en ligne : STORIZ vous contacte pour régler la commande. Vos</Tr> {nombre(Math.round(total * 0.01))} <Tr>points de cashback sont crédités à la livraison.</Tr>
             </Text>
           </View>
           {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}

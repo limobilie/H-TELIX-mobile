@@ -102,7 +102,7 @@ export default function MissStatistiquesScreen() {
                   {s.rang ?? "—"}
                   {s.rang != null ? <Text style={styles.suffixe}>{s.rang === 1 ? "re" : "e"}</Text> : null}
                 </Text>
-                <Text style={styles.legende}>sur {nombre(s.totalMiss)} Miss</Text>
+                <Text style={styles.legende}>sur {nombre(s.totalMiss)} <Tr>Miss</Tr></Text>
               </View>
               <View style={[styles.tuile, styles.tuileRouge]}>
                 <Icon name="favorite" size={26} color={colors.otelixRed} />

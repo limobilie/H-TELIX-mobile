@@ -157,7 +157,7 @@ export default function SuperadminMissWe() {
                       </Pressable>
                     </View>
                     <Text style={stylesGestion.petit}>{T("Elle pourra le changer depuis ses paramètres après sa première connexion.")}</Text>
-                    <Text style={stylesGestion.petit}>{T("Page de connexion Miss Wê")} : /miss-we/connexion</Text>
+                    <Text style={stylesGestion.petit}>{T("Page de connexion Miss Wê")} <Tr>: /miss-we/connexion</Tr></Text>
                   </>
                 )}
               </View>

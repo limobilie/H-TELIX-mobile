@@ -239,7 +239,7 @@ export default function CadeauxScreen() {
             </View>
             <Text style={styles.soldeNote}><Tr>{"Taux officiel : 1 000 Points = 500 FCFA. Déductibles sur vos réservations."}</Tr></Text>
             <Text style={styles.soldeCalcul}>
-              {Tauto("Calcul :")} {m(points.toLocaleString("fr-FR"))} pts × 0,5 = {m(formatFcfa(pointsValeurFcfa(points)))} FCFA
+              {Tauto("Calcul :")} {m(points.toLocaleString("fr-FR"))} <Tr>pts × 0,5 =</Tr> {m(formatFcfa(pointsValeurFcfa(points)))} FCFA
             </Text>
             {points < MIN_POINTS ? (
               <View style={{ gap: 4 }}>

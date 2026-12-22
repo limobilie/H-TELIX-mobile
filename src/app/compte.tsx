@@ -3,7 +3,6 @@ import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -81,10 +80,6 @@ export default function CompteScreen() {
     }, []),
   );
 
-  const ouvrirPage = (chemin: string) => {
-    WebBrowser.openBrowserAsync(`${API_URL}${chemin}`).catch(() => {});
-  };
-
   if (!session) {
     return (
       <View style={styles.page}>
@@ -156,8 +151,8 @@ export default function CompteScreen() {
 
         {/* Pages légales (exigées dans l'appli par les stores) */}
         <Groupe titre="Informations légales">
-          <Ligne icon="gavel" titre="Conditions générales d'utilisation" onPress={() => ouvrirPage("/contrat-client")} />
-          <Ligne icon="privacy-tip" titre="Politique de confidentialité" onPress={() => ouvrirPage("/confidentialite")} />
+          <Ligne icon="gavel" titre="Conditions générales d'utilisation" onPress={() => router.push({ pathname: "/legal/[page]", params: { page: "contrat-client" } })} />
+          <Ligne icon="privacy-tip" titre="Politique de confidentialité" onPress={() => router.push({ pathname: "/legal/[page]", params: { page: "confidentialite" } })} />
           <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, crédits, version de l'appli" onPress={() => router.push("/a-propos")} dernier />
         </Groupe>
 

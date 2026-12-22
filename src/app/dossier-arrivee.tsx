@@ -184,7 +184,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
           <Icon name="check-circle" size={60} color={colors.success} />
           <Text style={styles.succesTitre}><Tr>{"Dossier envoyé"}</Tr></Text>
           <Text style={styles.texte}>
-            {d.hotel?.nom ?? "L’établissement"} va vérifier vos informations. Vous serez prévenu dès que votre arrivée est validée.
+            {d.hotel?.nom ?? "L’établissement"} <Tr>va vérifier vos informations. Vous serez prévenu dès que votre arrivée est validée.</Tr>
           </Text>
           <Button label="Retour à mon séjour" onPress={() => router.back()} style={{ alignSelf: "stretch" }} />
         </View>

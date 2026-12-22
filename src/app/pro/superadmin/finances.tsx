@@ -31,10 +31,10 @@ export default function SuperadminFinances() {
         <View style={{ gap: 6 }}>
           <View style={styles.badge}>
             <Icon name="shield" size={13} color="#f87171" />
-            <Text style={styles.badgeTexte}>Super Admin Console · PRD-04</Text>
+            <Text style={styles.badgeTexte}><Tr>Super Admin Console · PRD-04</Tr></Text>
           </View>
           <Text style={styles.h1}>
-            <Tr>{"Console Financière &"}</Tr> <Text style={{ color: OR }}>Audit Trail</Text>
+            <Tr>{"Console Financière &"}</Tr> <Text style={{ color: OR }}><Tr>Audit Trail</Tr></Text>
           </Text>
           <Text style={styles.sous}>
             <Tr>{"Supervision globale des volumes collectés, des marges 5% OTELIX, des splits multi-services et journal infalsifiable."}</Tr>

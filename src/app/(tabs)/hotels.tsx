@@ -112,7 +112,7 @@ export default function HotelsScreen() {
             <CarrouselPub />
 
             <Text style={styles.count}>
-              {filtres.length} établissement{filtres.length > 1 ? "s" : ""}
+              {filtres.length} <Tr>établissement</Tr>{filtres.length > 1 ? "s" : ""}
             </Text>
           </View>
         }

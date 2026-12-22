@@ -162,7 +162,7 @@ export default function CheckinsScreen() {
                   <Pastille libelle={e.libelle} couleur={e.couleur} />
                 </View>
                 <Text style={stylesPro.detail}>
-                  {d.nb_chambres ?? 1} ch. · {d.nb_personnes_par_chambre ?? 1} pers./ch.
+                  {d.nb_chambres ?? 1} ch. · {d.nb_personnes_par_chambre ?? 1} <Tr>pers./ch.</Tr>
                   {d.date_arrivee ? ` · ${dateCourte(d.date_arrivee)} → ${dateCourte(d.date_depart)}` : ""}
                 </Text>
                 {d.montant_paye ? <Text style={stylesPro.petit}>{fcfa(d.montant_paye)} · {d.facture_ref}</Text> : null}

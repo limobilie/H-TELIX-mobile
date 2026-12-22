@@ -12,6 +12,7 @@ import { dateHeure } from "@/lib/format";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 
+import { Tr } from "@/components/ui/Tr";
 /**
  * Fil d'un ticket d'assistance (components/support/TicketThread du web,
  * vue de l'auteur) : les réponses de l'équipe sont signées « Support OTELIX ».
@@ -64,7 +65,7 @@ export default function TicketSupportScreen() {
           const moi = m.auteur_role === "auteur";
           return (
             <View style={[styles.bulle, moi ? styles.moi : styles.equipe]}>
-              {!moi ? <Text style={styles.auteur}>Support OTELIX</Text> : null}
+              {!moi ? <Text style={styles.auteur}><Tr>Support OTELIX</Tr></Text> : null}
               <Text style={styles.texte}>{m.message}</Text>
               <Text style={styles.heure}>{dateHeure(m.created_at)}</Text>
             </View>

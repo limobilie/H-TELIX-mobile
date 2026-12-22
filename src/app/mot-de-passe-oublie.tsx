@@ -113,7 +113,7 @@ export default function MotDePasseOublieScreen() {
 
         {etape === "email" ? (
           <>
-            <Text style={styles.subtitle}>Saisissez l’adresse e-mail de votre compte : nous vous envoyons un code à 6 chiffres.</Text>
+            <Text style={styles.subtitle}><Tr>Saisissez l’adresse e-mail de votre compte : nous vous envoyons un code à 6 chiffres.</Tr></Text>
             <Field
               label="Email"
               value={email}
@@ -132,7 +132,7 @@ export default function MotDePasseOublieScreen() {
 
         {etape === "code" ? (
           <>
-            <Text style={styles.subtitle}>Entrez le code reçu à l’adresse {email.trim()}.</Text>
+            <Text style={styles.subtitle}><Tr>Entrez le code reçu à l’adresse</Tr> {email.trim()}.</Text>
             <Field
               label="Code de vérification"
               value={code}
@@ -154,7 +154,7 @@ export default function MotDePasseOublieScreen() {
 
         {etape === "nouveau" ? (
           <>
-            <Text style={styles.subtitle}>Choisissez votre nouveau mot de passe (6 caractères minimum).</Text>
+            <Text style={styles.subtitle}><Tr>Choisissez votre nouveau mot de passe (6 caractères minimum).</Tr></Text>
             <Field label="Nouveau mot de passe" value={mdp} onChangeText={setMdp} secure autoComplete="new-password" textContentType="newPassword" />
             <Field label="Confirmer le mot de passe" value={confirmation} onChangeText={setConfirmation} secure autoComplete="new-password" onSubmitEditing={changerMdp} />
             {error ? <Text style={styles.error}>{error}</Text> : null}

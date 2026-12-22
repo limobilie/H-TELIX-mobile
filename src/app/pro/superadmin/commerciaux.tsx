@@ -1,21 +1,14 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DemandePin } from "@/components/commerciaux/Equipe";
 import { Puces } from "@/components/pro/Commun";
 import { COULEURS_SA, EcranSuperadmin } from "@/components/superadmin/Commun";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Tr } from "@/components/ui/Tr";
 import { moisCourant, montantLocal, OPERATEURS } from "@/hooks/commercial";
-import {
-  annulerDemandePinSA,
-  reinitialiserPinSA,
-  statsCommerciauxSA,
-  useCommerciauxSA,
-  type DemandePinSA,
-} from "@/hooks/superadmin";
-import { ApiError } from "@/lib/api";
+import { statsCommerciauxSA, useCommerciauxSA } from "@/hooks/superadmin";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 
@@ -200,84 +193,6 @@ export default function SuperadminCommerciaux() {
   );
 }
 
-function DemandePin({ d }: { d: DemandePinSA }) {
-  const { T } = useT();
-  const qc = useQueryClient();
-  const [ouvert, setOuvert] = useState(false);
-  const [pin, setPin] = useState("");
-  const [occupe, setOccupe] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  const recharger = () => qc.invalidateQueries({ queryKey: ["superadmin", "commerciaux"] });
-  const confirmer = async () => {
-    if (!d.commercial_id) return setErreur(T("Commercial introuvable pour ce numéro."));
-    if (pin.length !== 4) return setErreur(T("4 chiffres requis."));
-    setOccupe(true);
-    setErreur(null);
-    try {
-      await reinitialiserPinSA(d.commercial_id, pin, d.id);
-      setOuvert(false);
-      recharger();
-    } catch (e) {
-      setErreur(e instanceof ApiError && e.status > 0 ? e.message : T("Échec de la réinitialisation."));
-    } finally {
-      setOccupe(false);
-    }
-  };
-  const annuler = async () => {
-    setOccupe(true);
-    try {
-      await annulerDemandePinSA(d.id);
-      recharger();
-    } catch (e) {
-      setErreur(e instanceof ApiError && e.status > 0 ? e.message : T("Échec."));
-    } finally {
-      setOccupe(false);
-    }
-  };
-
-  return (
-    <View style={[styles.ligne, { flexDirection: "column", alignItems: "stretch", gap: 8 }]}>
-      <Text style={styles.nom}>{d.telephone}</Text>
-      {d.message ? <Text style={styles.detail}>{d.message}</Text> : null}
-      {!d.commercial_id ? (
-        <Text style={styles.erreur}><Tr>{"Aucun compte commercial trouvé pour ce numéro — vérifiez manuellement."}</Tr></Text>
-      ) : null}
-      {ouvert ? (
-        <View style={styles.rang}>
-          <TextInput
-            value={pin}
-            onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 4))}
-            keyboardType="number-pad"
-            maxLength={4}
-            secureTextEntry
-            placeholder={T("Nouveau PIN (4 chiffres)")}
-            placeholderTextColor={colors.white50}
-            style={styles.champPin}
-          />
-          <Bouton libelle={occupe ? "…" : "Confirmer"} plein onPress={confirmer} desactive={occupe} />
-          <Bouton libelle="Annuler" onPress={() => { setOuvert(false); setPin(""); setErreur(null); }} />
-        </View>
-      ) : (
-        <View style={styles.rang}>
-          <Bouton libelle="Réinitialiser" icone="shield" plein onPress={() => setOuvert(true)} />
-          <Bouton libelle={occupe ? "…" : "Annuler la demande"} icone="close" onPress={annuler} desactive={occupe} />
-        </View>
-      )}
-      {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
-    </View>
-  );
-}
-
-function Bouton({ libelle, icone, plein, onPress, desactive }: { libelle: string; icone?: IconName; plein?: boolean; onPress: () => void; desactive?: boolean }) {
-  return (
-    <Pressable onPress={onPress} disabled={desactive} style={[styles.bouton, plein && styles.boutonPlein, desactive && { opacity: 0.5 }]}>
-      {icone ? <Icon name={icone} size={15} color={plein ? colors.white : colors.white70} /> : null}
-      <Text style={[styles.boutonTexte, plein && { color: colors.white }]}><Tr>{libelle}</Tr></Text>
-    </Pressable>
-  );
-}
-
 function Kpi({
   icone,
   libelle,
@@ -359,9 +274,4 @@ const styles = StyleSheet.create({
   compteur: { color: colors.white60, fontFamily: fonts.interSemiBold, fontSize: 12 },
   pastille: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   pastilleTexte: { fontFamily: fonts.interSemiBold, fontSize: 11 },
-  bouton: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.white15 },
-  boutonPlein: { backgroundColor: colors.otelixRed, borderColor: colors.otelixRed },
-  boutonTexte: { color: colors.white70, fontFamily: fonts.interSemiBold, fontSize: 12 },
-  champPin: { minWidth: 150, height: 40, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white15, color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 15, letterSpacing: 4 },
-  erreur: { color: "#f87171", fontFamily: fonts.inter, fontSize: 12 },
 });

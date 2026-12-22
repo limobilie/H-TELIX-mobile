@@ -55,7 +55,7 @@ export function HotelCard({ hotel, index }: { hotel: CatalogHotel; index: number
 
       {prix !== null ? (
         <View style={styles.prix}>
-          <Text style={styles.prixText}>À partir de {nombre(prix)} FCFA</Text>
+          <Text style={styles.prixText}><Tr>À partir de</Tr> {nombre(prix)} FCFA</Text>
         </View>
       ) : null}
 

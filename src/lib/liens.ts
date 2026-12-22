@@ -55,6 +55,12 @@ export function lienPartenaireSur(lien: string | null | undefined, base: string)
  * notification : metadata.lien, ou data.url d'une notification push), sinon
  * null. Les chemins sans écran natif restent ouverts sur le site.
  */
+/** Pages de l'espace responsable commercial ayant un écran natif (hotel/apercu → hotel-apercu). */
+const PAGES_RC = new Set([
+  "dashboard", "commerciaux", "partenaires", "otelix", "storiz", "immobilier", "support",
+  "hotel-apercu", "hotel-etablissement", "hotel-reservations", "hotel-chambres",
+]);
+
 export function ecranPourCheminSite(chemin: string | null | undefined): string | null {
   const brut = String(chemin ?? "").trim();
   if (!brut.startsWith("/") || brut.startsWith("//")) return null;
@@ -63,6 +69,14 @@ export function ecranPourCheminSite(chemin: string | null | undefined): string |
   const partage = ecranPourLienPartage(segments);
   if (partage) return partage.href;
   const [a, b] = segments;
+  // Espace responsable commercial : ticket, fiche d'un commercial, pages du menu.
+  if (a === "responsable-commercial") {
+    const ticket = /[?&]ticket=([0-9a-f-]{36})/i.exec(brut);
+    if (b === "support" && ticket) return `/pro/responsable-commercial/ticket/${ticket[1]}`;
+    if (b === "commerciaux" && estUuid(segments[2])) return `/pro/responsable-commercial/commercial/${segments[2]}`;
+    const page = segments.slice(1).join("-");
+    if (PAGES_RC.has(page)) return `/pro/responsable-commercial/${page}`;
+  }
   if (a === "hotels" && estUuid(b) && segments.length === 2) return `/hotels/${b}`;
   if (a === "voyageurs" && b) return `/voyageurs/${encodeURIComponent(b)}`;
   if (a === "partenaires" && b) return `/partenaires/${encodeURIComponent(b)}`;
@@ -73,6 +87,9 @@ export function ecranPourCheminSite(chemin: string | null | undefined): string |
     "/createur/tableau-de-bord": "/createur",
     "/client/carnet-voyage": "/carnet",
     "/client/cadeaux": "/cadeaux",
+    "/contrat-client": "/legal/contrat-client",
+    "/confidentialite": "/legal/confidentialite",
+    "/mentions-legales": "/legal/mentions-legales",
     "/cadeaux": "/cadeaux",
     "/client/depenses": "/depenses",
     "/client/check-in": "/sejour",
@@ -82,6 +99,13 @@ export function ecranPourCheminSite(chemin: string | null | undefined): string |
     "/client/taxi": "/taxi",
     "/client/storiz": "/boutique",
     "/client/ia": "/majordome",
+    "/admin/abonnement": "/pro/abonnement",
+    "/admin/choisir-plan": "/pro/choisir-plan",
+    "/admin/upgrade": "/pro/upgrade",
+    "/admin/exchange": "/pro/exchange",
+    "/admin/ia-conseil": "/pro/ia-conseil",
+    "/admin/securite": "/pro/securite",
+    "/admin/favoris": "/pro/favoris",
   };
   return fixes[cheminSeul.replace(/\/$/, "")] ?? null;
 }

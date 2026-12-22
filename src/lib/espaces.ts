@@ -46,9 +46,9 @@ const MODULES_HOTEL: Module[] = [
   { libelle: "Dashboard", icone: "dashboard", chemin: "/admin/dashboard", ecran: "/pro/hotel" },
   { libelle: "Mon Établissement", icone: "store", chemin: "/admin/mon-etablissement", ecran: "/pro/etablissement" },
   { libelle: "Réservations", icone: "calendar-month", chemin: "/admin/reservations", ecran: "/pro/reservations" },
-  { libelle: "Abonnement", icone: "groups", chemin: "/admin/abonnement" },
-  { libelle: "OTELIX Exchange", icone: "swap-horiz", chemin: "/admin/exchange" },
-  { libelle: "Majordome Conseil & Yield", icone: "support-agent", chemin: "/admin/ia-conseil" },
+  { libelle: "Abonnement", icone: "groups", chemin: "/admin/abonnement", ecran: "/pro/abonnement" },
+  { libelle: "OTELIX Exchange", icone: "swap-horiz", chemin: "/admin/exchange", ecran: "/pro/exchange" },
+  { libelle: "Majordome Conseil & Yield", icone: "support-agent", chemin: "/admin/ia-conseil", ecran: "/pro/ia-conseil" },
   { libelle: "Chambres", icone: "bed", chemin: "/admin/chambres", ecran: "/pro/chambres" },
   { libelle: "CRM", icone: "contact-page", chemin: "/admin/crm", ecran: "/pro/crm", pro: true },
   { libelle: "Ménage", icone: "cleaning-services", chemin: "/admin/menage", ecran: "/pro/menage" },
@@ -67,8 +67,8 @@ const MODULES_HOTEL: Module[] = [
   { libelle: "Pointage", icone: "fingerprint", chemin: "/admin/pointage", ecran: "/pro/pointage", pro: true },
   { libelle: "Stocks", icone: "inventory-2", chemin: "/admin/stocks", ecran: "/pro/stocks", pro: true },
   { libelle: "Notifications", icone: "notifications", chemin: "/admin/notifications", ecran: "/pro/notifications" },
-  { libelle: "Sécurité", icone: "security", chemin: "/admin/securite", demo: true },
-  { libelle: "Favoris", icone: "favorite", chemin: "/admin/favoris" },
+  { libelle: "Sécurité", icone: "security", chemin: "/admin/securite", ecran: "/pro/securite", demo: true },
+  { libelle: "Favoris", icone: "favorite", chemin: "/admin/favoris", ecran: "/pro/favoris" },
   { libelle: "Paramètres", icone: "settings", chemin: "/admin/parametres", ecran: "/pro/parametres" },
   { libelle: "Support", icone: "help-outline", chemin: "/admin/support", ecran: "/pro/support" },
   { libelle: "Yield Management", icone: "trending-up", chemin: "/ia/yield" },
@@ -132,13 +132,17 @@ const ESPACES: Record<string, Espace> = {
     titre: "Responsable commercial",
     accueil: "/responsable-commercial/dashboard",
     modules: [
-      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/responsable-commercial/dashboard" },
-      { libelle: "Commerciaux", icone: "badge", chemin: "/responsable-commercial/commerciaux" },
-      { libelle: "Hôtels", icone: "apartment", chemin: "/responsable-commercial/hotel/apercu" },
-      { libelle: "Partenaires", icone: "handshake", chemin: "/responsable-commercial/partenaires" },
-      { libelle: "Immobilier", icone: "home-work", chemin: "/responsable-commercial/immobilier" },
-      { libelle: "STORIZ", icone: "shopping-bag", chemin: "/responsable-commercial/storiz" },
-      { libelle: "Support", icone: "support-agent", chemin: "/responsable-commercial/support" },
+      { libelle: "Vue d'ensemble", icone: "dashboard", chemin: "/responsable-commercial/dashboard", ecran: "/pro/responsable-commercial/dashboard" },
+      { libelle: "Équipe commerciale", icone: "groups", chemin: "/responsable-commercial/commerciaux", ecran: "/pro/responsable-commercial/commerciaux" },
+      { libelle: "Partenaires", icone: "handshake", chemin: "/responsable-commercial/partenaires", ecran: "/pro/responsable-commercial/partenaires" },
+      { libelle: "OTELIX Officiel", icone: "verified", chemin: "/responsable-commercial/otelix", ecran: "/pro/responsable-commercial/otelix" },
+      { libelle: "Boutique STORIZ", icone: "shopping-bag", chemin: "/responsable-commercial/storiz", ecran: "/pro/responsable-commercial/storiz" },
+      { libelle: "Immobilier", icone: "villa", chemin: "/responsable-commercial/immobilier", ecran: "/pro/responsable-commercial/immobilier" },
+      { libelle: "Aperçu hôtel", icone: "insights", chemin: "/responsable-commercial/hotel/apercu", ecran: "/pro/responsable-commercial/hotel-apercu" },
+      { libelle: "Mon établissement", icone: "apartment", chemin: "/responsable-commercial/hotel/etablissement", ecran: "/pro/responsable-commercial/hotel-etablissement" },
+      { libelle: "Réservations", icone: "calendar-month", chemin: "/responsable-commercial/hotel/reservations", ecran: "/pro/responsable-commercial/hotel-reservations" },
+      { libelle: "Chambres", icone: "bed", chemin: "/responsable-commercial/hotel/chambres", ecran: "/pro/responsable-commercial/hotel-chambres" },
+      { libelle: "Support commerciaux", icone: "support-agent", chemin: "/responsable-commercial/support", ecran: "/pro/responsable-commercial/support" },
     ],
   },
   partenaire: {
@@ -175,6 +179,27 @@ export function hrefWeb(chemin: string, titre?: string): string {
   return `/web?${q.toString()}`;
 }
 
+/** Pages hôtel hors menu déjà portées en écrans natifs. */
+const ECRANS_HOTEL_HORS_MENU: Record<string, string> = {
+  "/admin/choisir-plan": "/pro/choisir-plan",
+  "/admin/upgrade": "/pro/upgrade",
+};
+
+/**
+ * Lien interne de l'espace hôtelier (ex. bouton d'une recommandation) :
+ * écran natif du module s'il existe, sinon la page du site.
+ */
+export function ouvrirHotel(chemin: string, titre?: string): void {
+  const [base, requete] = chemin.split("?");
+  const m = MODULES_HOTEL.find((x) => x.chemin === base);
+  const ecran = m?.ecran ?? ECRANS_HOTEL_HORS_MENU[base];
+  if (ecran) {
+    router.push((requete ? `${ecran}?${requete}` : ecran) as never);
+    return;
+  }
+  router.push(hrefWeb(chemin, titre ?? m?.libelle) as never);
+}
+
 /** Pages superadmin hors menu déjà portées en écrans natifs. */
 const ECRANS_SUPERADMIN_HORS_MENU: Record<string, string> = {
   "/superadmin/roles": "/pro/superadmin/roles",
@@ -193,6 +218,7 @@ const ECRANS_SUPERADMIN_HORS_MENU: Record<string, string> = {
   "/superadmin/immobilier": "/pro/superadmin/immobilier",
   "/superadmin/otelix": "/pro/superadmin/otelix",
   "/superadmin/comptable": "/pro/superadmin/comptable",
+  "/superadmin/responsable-commercial": "/pro/superadmin/responsable-commercial",
 };
 
 /**

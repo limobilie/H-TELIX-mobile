@@ -325,9 +325,9 @@ export default function ReservationScreen() {
                     <Text style={styles.muted} numberOfLines={1}>
                       N° {c.numero}{c.capacite ? ` · ${c.capacite} pers.` : ""}
                     </Text>
-                    {c.tarif_nuit ? <Text style={styles.roomPrix}>{fcfa(c.tarif_nuit)} / nuit</Text> : null}
-                    {c.tarif_heure ? <Text style={styles.roomPrixSec}>{fcfa(c.tarif_heure)} / heure</Text> : null}
-                    {c.tarif_mensuel ? <Text style={styles.roomPrixSec}>{fcfa(c.tarif_mensuel)} / mois</Text> : null}
+                    {c.tarif_nuit ? <Text style={styles.roomPrix}>{fcfa(c.tarif_nuit)} <Tr>/ nuit</Tr></Text> : null}
+                    {c.tarif_heure ? <Text style={styles.roomPrixSec}>{fcfa(c.tarif_heure)} <Tr>/ heure</Tr></Text> : null}
+                    {c.tarif_mensuel ? <Text style={styles.roomPrixSec}>{fcfa(c.tarif_mensuel)} <Tr>/ mois</Tr></Text> : null}
                   </Pressable>
                 );
               })}
@@ -353,7 +353,7 @@ export default function ReservationScreen() {
             ) : (
               <>
                 <Stepper label="Durée" valeur={`${dureeMois} mois`} onMoins={() => setDureeMois((m) => Math.max(1, m - 1))} onPlus={() => setDureeMois((m) => Math.min(12, m + 1))} />
-                <Text style={styles.muted}>Départ le {dateCourte(checkout)}</Text>
+                <Text style={styles.muted}><Tr>Départ le</Tr> {dateCourte(checkout)}</Text>
               </>
             )}
             <Stepper label="Voyageurs" valeur={String(guests)} onMoins={() => setGuests((g) => Math.max(1, g - 1))} onPlus={() => setGuests((g) => Math.min(capacite, g + 1))} />
@@ -363,7 +363,7 @@ export default function ReservationScreen() {
                 <Puce key={h} label={h} actif={heure === h} onPress={() => setHeure(h)} />
               ))}
             </View>
-            {mode === "heure" && heure ? <Text style={styles.muted}>Fin du passage à {ajouterHeures(heure, dureeHeures)}</Text> : null}
+            {mode === "heure" && heure ? <Text style={styles.muted}><Tr>Fin du passage à</Tr> {ajouterHeures(heure, dureeHeures)}</Text> : null}
             <View style={styles.dispo}>
               {verifDispo && pret ? (
                 <ActivityIndicator size="small" color={colors.white50} />
@@ -408,7 +408,7 @@ export default function ReservationScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.pointsTitre}><Tr>{"Utiliser mes points OTELIX Bonus"}</Tr></Text>
                 <Text style={styles.muted}>
-                  Solde : {nombre(solde)} pts · 1 pt = 0,5 FCFA{points > 0 ? ` · ${nombre(points)} pts utilisés` : ""}
+                  <Tr>Solde :</Tr> {nombre(solde)} <Tr>pts · 1 pt = 0,5 FCFA</Tr>{points > 0 ? ` · ${nombre(points)} pts utilisés` : ""}
                 </Text>
               </View>
               <View style={[styles.check, utiliserPoints && styles.checkOn]}>{utiliserPoints ? <Icon name="check" size={16} /> : null}</View>
@@ -444,7 +444,7 @@ export default function ReservationScreen() {
           <Pressable onPress={() => setCgu((v) => !v)} style={styles.cgu}>
             <View style={[styles.check, cgu && styles.checkOn]}>{cgu ? <Icon name="check" size={16} /> : null}</View>
             <Text style={[styles.muted, { flex: 1 }]}>
-              J’accepte les{" "}
+              <Tr>J’accepte les</Tr>{" "}
               <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/contrat-client`)}>
                 <Tr>{"conditions générales"}</Tr></Text>
               .

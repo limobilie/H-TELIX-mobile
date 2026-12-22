@@ -50,7 +50,7 @@ export default function SuperadminModeration() {
         <View style={{ gap: 6 }}>
           <View style={styles.badgeEntete}>
             <Icon name="shield" size={13} color={ROSE} />
-            <Text style={styles.badgeEnteteTexte}>Centre de Modération 360° · PRD-08</Text>
+            <Text style={styles.badgeEnteteTexte}><Tr>Centre de Modération 360° · PRD-08</Tr></Text>
           </View>
           <Text style={styles.h1}>
             <Tr>{"Modération des Contenus &"}</Tr> <Text style={{ color: ROSE }}><Tr>{"Signalements"}</Tr></Text>

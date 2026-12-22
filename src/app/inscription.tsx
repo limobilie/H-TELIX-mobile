@@ -97,7 +97,7 @@ export default function InscriptionScreen() {
         <Pressable onPress={() => setCgu((v) => !v)} style={styles.cgu}>
           <View style={[styles.check, cgu && styles.checkOn]}>{cgu ? <Icon name="check" size={16} /> : null}</View>
           <Text style={[styles.muted, { flex: 1 }]}>
-            J’accepte les{" "}
+            <Tr>J’accepte les</Tr>{" "}
             <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/contrat-client`)}>
               <Tr>{"conditions générales"}</Tr></Text>{" "}
             et la{" "}

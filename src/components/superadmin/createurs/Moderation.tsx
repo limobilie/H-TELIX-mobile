@@ -4,6 +4,7 @@ import { Puces } from "@/components/pro/Commun";
 import { useT } from "@/providers/LangProvider";
 import { appelCR, BadgeCR, BoiteCR, BtnCR, dateCR, nbCR, NoteCR, stylesCR, useActionsCR, useCR, VideCR } from "./Kit";
 
+import { Tr } from "@/components/ui/Tr";
 /* ─────────────── Signalements ─────────────── */
 
 type Signalement = { id: string; created_at: string; type: string; createur: string | null; hotel: string | null; details: unknown; statut: string };
@@ -181,7 +182,7 @@ export function OngletContestations() {
                 {c.objet_id ? ` · ${String(c.objet_id).slice(0, 8)}` : ""} · {dateCR(c.created_at)}
               </Text>
               <Text style={stylesCR.texte}>{c.message}</Text>
-              {c.reponse ? <Text style={stylesCR.detail}>Réponse : {c.reponse}</Text> : null}
+              {c.reponse ? <Text style={stylesCR.detail}><Tr>Réponse :</Tr> {c.reponse}</Text> : null}
               {["ouverte", "en_cours"].includes(c.statut) ? (
                 <View style={stylesCR.rang}>
                   {c.statut === "ouverte" ? <BtnCR libelle="Prendre en charge" desactive={occupe} onPress={() => traiter(c, "en_cours")} /> : null}

@@ -191,7 +191,7 @@ export default function CreateurScreen() {
               <View key={v.id} style={styles.ligne}>
                 <Text style={styles.fort} numberOfLines={1}>{v.title || v.caption || "Vidéo sans titre"}</Text>
                 <Text style={styles.muted}>
-                  {nombre(v.vuesTotales)} vues · {nombre(v.vuesEligibles)} éligibles · {nombre(v.vuesExclues)} exclues
+                  {nombre(v.vuesTotales)} <Tr>vues ·</Tr> {nombre(v.vuesEligibles)} <Tr>éligibles ·</Tr> {nombre(v.vuesExclues)} exclues
                   {v.vuesEnAttente ? ` · ${nombre(v.vuesEnAttente)} en vérification` : ""}
                 </Text>
                 {v.remunerationSuspendue ? <Text style={[styles.muted, { color: "#fca5a5" }]}><Tr>{"Rémunération suspendue pour vérification"}</Tr></Text> : null}
@@ -207,7 +207,7 @@ export default function CreateurScreen() {
 
         <Carte titre="Parrainer un hôtel" icon="handshake">
           <Text style={styles.note}>
-            Chaque nouvel hôtel qui s’inscrit avec votre code obtient {p.reductionBienvenuePct} % sur un mois de son premier abonnement. Vous touchez {p.tauxCommissionPct} % de chaque paiement encaissé pendant {p.dureeCommissionMois} mois.
+            <Tr>Chaque nouvel hôtel qui s’inscrit avec votre code obtient</Tr> {p.reductionBienvenuePct} <Tr>% sur un mois de son premier abonnement. Vous touchez</Tr> {p.tauxCommissionPct} <Tr>% de chaque paiement encaissé pendant</Tr> {p.dureeCommissionMois} <Tr>mois.</Tr>
           </Text>
           <View style={styles.code}>
             <Text style={styles.muted}><Tr>{"Votre code"}</Tr></Text>
@@ -239,7 +239,7 @@ export default function CreateurScreen() {
                   {STATUT_PARRAINAGE[h.statutParrainage] ?? h.statutParrainage}
                   {h.formule ? ` · ${h.formule}` : ""}
                 </Text>
-                {h.commissionJusquau ? <Text style={styles.muted}>Commissions jusqu’au {dateCourte(h.commissionJusquau)}</Text> : null}
+                {h.commissionJusquau ? <Text style={styles.muted}><Tr>Commissions jusqu’au</Tr> {dateCourte(h.commissionJusquau)}</Text> : null}
               </View>
             ))
           )}
@@ -256,9 +256,9 @@ export default function CreateurScreen() {
                   </Text>
                 </View>
                 <Text style={styles.muted}>
-                  Privilège {h.nbPrivilege}/{h.objectifPrivilege} · Prestige {h.nbPrestige}/{h.objectifPrestige} · {nombre(h.vuesEligibles)} vues éligibles
+                  <Tr>Privilège</Tr> {h.nbPrivilege}/{h.objectifPrivilege} <Tr>· Prestige</Tr> {h.nbPrestige}/{h.objectifPrestige} · {nombre(h.vuesEligibles)} <Tr>vues éligibles</Tr>
                 </Text>
-                <Text style={styles.muted}>Montant retenu (estimation) : {fcfa(h.montantRetenu)}</Text>
+                <Text style={styles.muted}><Tr>Montant retenu (estimation) :</Tr> {fcfa(h.montantRetenu)}</Text>
               </View>
             ))}
           </Carte>

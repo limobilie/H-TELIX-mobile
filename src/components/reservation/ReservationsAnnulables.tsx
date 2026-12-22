@@ -114,10 +114,10 @@ export function ReservationsAnnulables() {
               {r.hotelVille ? ` · ${r.hotelVille}` : ""}
             </Text>
             <Text style={styles.detail}>
-              {r.chambreType.replace(/_/g, " ")} · N°{r.chambreNumero} · Arrivée le {dateCourte(r.dateArrivee)}
+              {r.chambreType.replace(/_/g, " ")} · N°{r.chambreNumero} <Tr>· Arrivée le</Tr> {dateCourte(r.dateArrivee)}
             </Text>
             <Text style={styles.delai}>
-              Annulation possible encore {tempsRestant(r.finFenetre, maintenant)}
+              <Tr>Annulation possible encore</Tr> {tempsRestant(r.finFenetre, maintenant)}
               {r.payeEnLigne ? ` · remboursement ${fcfa(r.montantRembourse)}` : ""}
             </Text>
             <Pressable

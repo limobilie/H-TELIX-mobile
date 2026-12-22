@@ -153,7 +153,7 @@ export default function TaxiScreen() {
                   {" · "}
                   {VEHICULES.find((x) => x.type === c.type_vehicule)?.titre ?? c.type_vehicule}
                 </Text>
-                {c.code_validation_qr ? <Text style={styles.code}>Code : {c.code_validation_qr}</Text> : null}
+                {c.code_validation_qr ? <Text style={styles.code}><Tr>Code :</Tr> {c.code_validation_qr}</Text> : null}
               </View>
             ))}
           </ScrollView>
