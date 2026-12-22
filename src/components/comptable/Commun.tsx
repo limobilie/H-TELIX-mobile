@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { router } from "expo-router";
+import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { EcranSuperadmin } from "@/components/superadmin/Commun";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Tr } from "@/components/ui/Tr";
+import { useTempsReelFinance } from "@/hooks/comptable";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 
@@ -10,8 +12,17 @@ import { colors, fonts } from "@/theme";
  * Écran de l'espace comptable. Mêmes états que le superadmin (chargement,
  * erreur, accès refusé) ; la double authentification n'apparaît que pour un
  * superadmin qui consulte ces écrans (le serveur ne l'exige pas du comptable).
+ * Les données se rechargent en temps réel (Supabase Realtime), comme sur le web.
  */
-export const EcranComptable = EcranSuperadmin;
+export function EcranComptable(p: ComponentProps<typeof EcranSuperadmin>) {
+  useTempsReelFinance();
+  return <EcranSuperadmin {...p} />;
+}
+
+/** Fiche financière d'un hôtel (web/app/comptable/(protege)/hotels/[id]). */
+export function ouvrirHotelComptable(id: string) {
+  router.push(`/pro/comptable/hotel/${id}` as never);
+}
 
 export function RangKpi({ children }: { children: ReactNode }) {
   return (

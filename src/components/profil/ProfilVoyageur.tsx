@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SocialListsSheet, type OngletSocial } from "@/components/social/SocialListsSheet";
 import { SignalementSheet } from "@/components/support/SignalementSheet";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
+import { ChampDate } from "@/components/ui/ChampDate";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stars } from "@/components/ui/Stars";
@@ -727,13 +727,9 @@ function FiltreGalerie({ valeur, total, affiches, onChange }: { valeur: Filtre; 
         ))}
       </ScrollView>
       {valeur.preset === "custom" ? (
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Field label={Tauto("Du")} value={valeur.from} onChangeText={(v) => onChange({ ...valeur, from: v.trim() })} placeholder="AAAA-MM-JJ" keyboardType="numbers-and-punctuation" maxLength={10} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field label={Tauto("Au")} value={valeur.to} onChangeText={(v) => onChange({ ...valeur, to: v.trim() })} placeholder="AAAA-MM-JJ" keyboardType="numbers-and-punctuation" maxLength={10} />
-          </View>
+        <View style={{ gap: 8 }}>
+          <ChampDate label="Du" valeur={valeur.from} onChange={(v) => onChange({ ...valeur, from: v })} max={valeur.to || undefined} effacable />
+          <ChampDate label="Au" valeur={valeur.to} onChange={(v) => onChange({ ...valeur, to: v })} min={valeur.from || undefined} effacable />
         </View>
       ) : null}
     </View>

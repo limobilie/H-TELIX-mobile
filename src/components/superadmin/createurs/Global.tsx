@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { ChampDate as SelecteurDate } from "@/components/ui/ChampDate";
 import { Puces } from "@/components/pro/Commun";
 import { Choice } from "@/components/ui/Choice";
 import { Icon } from "@/components/ui/Icon";
@@ -215,21 +216,11 @@ function Selecteur({ libelle, actif, onPress }: { libelle: string; actif: boolea
   );
 }
 
-/** Saisie de date « AAAA-MM-JJ » (filtres du web en <input type="date">). */
+/** Filtre de date (input type="date" du web) : calendrier natif de l'appli, date facultative. */
 export function ChampDate({ libelle, valeur, onChange }: { libelle: string; valeur: string; onChange: (v: string) => void }) {
-  const { T } = useT();
-  const invalide = valeur.length > 0 && !dateValideCR(valeur);
   return (
-    <View style={{ flex: 1, minWidth: 130, gap: 4 }}>
-      <Text style={stylesCR.petit}><Tr>{libelle}</Tr></Text>
-      <TextInput
-        value={valeur}
-        onChangeText={(v) => onChange(v.replace(/[^\d-]/g, "").slice(0, 10))}
-        placeholder={T("AAAA-MM-JJ")}
-        placeholderTextColor={colors.white50}
-        keyboardType="numbers-and-punctuation"
-        style={[stylesCR.champ, invalide && { borderColor: colors.error }]}
-      />
+    <View style={{ flexBasis: "100%" }}>
+      <SelecteurDate label={libelle} valeur={valeur} onChange={onChange} effacable placeholder="Toutes dates" />
     </View>
   );
 }

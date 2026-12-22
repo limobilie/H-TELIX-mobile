@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotosVisage, type PhotosVisageValeur } from "@/components/arrivee/PhotosVisage";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
+import { ChampDate } from "@/components/ui/ChampDate";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -170,7 +171,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
     setErreur(null);
     if (!nom.trim() || !prenom.trim()) return setErreur("Le nom et le prénom sont obligatoires.");
     if (!numero.trim()) return setErreur("Indiquez le numéro de votre pièce d’identité.");
-    if (expiration.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(expiration.trim())) return setErreur("Date d’expiration au format AAAA-MM-JJ.");
+    if (expiration.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(expiration.trim())) return setErreur("Date d’expiration invalide.");
     if (!photos.recto) return setErreur("Ajoutez la photo du recto de votre pièce.");
     envoyer.mutate();
   };
@@ -218,7 +219,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
 
         <Text style={styles.section}><Tr>{"Pièce d’identité"}</Tr></Text>
         <Field label="Numéro de la pièce" value={numero} onChangeText={setNumero} autoCapitalize="characters" autoCorrect={false} />
-        <Field label="Date d’expiration (AAAA-MM-JJ)" value={expiration} onChangeText={setExpiration} placeholder="2030-12-31" keyboardType="numbers-and-punctuation" maxLength={10} />
+        <ChampDate label="Date d’expiration" valeur={expiration} onChange={setExpiration} effacable />
         <View style={{ gap: 6 }}>
           <Text style={styles.label}><Tr>{"Nationalité"}</Tr></Text>
           <Pressable onPress={() => setChoixPays(true)} style={styles.select}>

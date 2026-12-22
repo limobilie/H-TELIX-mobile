@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Switch,
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COULEURS_SA, EcranSuperadmin } from "@/components/superadmin/Commun";
 import { Button } from "@/components/ui/Button";
+import { ChampDate } from "@/components/ui/ChampDate";
 import { Field } from "@/components/ui/Field";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
@@ -257,14 +258,8 @@ export default function SuperadminPublicites() {
             onImporter={() => importer("video")}
             boutonLibelle={T("Importer une vidéo")}
           />
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Field label={T("Date Début (Optionnel)")} placeholder="AAAA-MM-JJ" value={form.date_debut} onChangeText={(t) => setForm((f) => ({ ...f, date_debut: t.trim() }))} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label={T("Date Fin (Optionnel)")} placeholder="AAAA-MM-JJ" value={form.date_fin} onChangeText={(t) => setForm((f) => ({ ...f, date_fin: t.trim() }))} />
-            </View>
-          </View>
+          <ChampDate label={T("Date Début (Optionnel)")} valeur={form.date_debut} onChange={(v) => setForm((f) => ({ ...f, date_debut: v }))} max={form.date_fin || undefined} effacable placeholder="Aucune" />
+          <ChampDate label={T("Date Fin (Optionnel)")} valeur={form.date_fin} onChange={(v) => setForm((f) => ({ ...f, date_fin: v }))} min={form.date_debut || undefined} effacable placeholder="Aucune" />
           <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-end" }}>
             <View style={{ flex: 1 }}>
               <Field label={T("Ordre d'affichage")} keyboardType="number-pad" value={String(form.ordre)} onChangeText={(t) => setForm((f) => ({ ...f, ordre: Number(t.replace(/\D/g, "")) || 0 }))} />

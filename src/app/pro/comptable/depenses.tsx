@@ -7,6 +7,7 @@ import { BoutonIcone, FONDS_STATS } from "@/components/gestion/Commun";
 import { CarteSA } from "@/components/superadmin/Commun";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
+import { ChampDate } from "@/components/ui/ChampDate";
 import { Field } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { ajouterDepenseFinance, supprimerDepenseFinance, useDepensesFinance } from "@/hooks/comptable";
@@ -50,7 +51,7 @@ export default function ComptableDepenses() {
   const ajouter = async () => {
     const montant = Number(form.montant);
     if (!form.libelle.trim() || !Number.isFinite(montant) || montant <= 0) return setErreur(T("Libellé et montant requis."));
-    if (!dateValide(form.dateDepense)) return setErreur(T("Date invalide (format AAAA-MM-JJ)."));
+    if (!dateValide(form.dateDepense)) return setErreur(T("Choisissez une date."));
     setEnvoi(true);
     setErreur(null);
     try {
@@ -151,13 +152,7 @@ export default function ComptableDepenses() {
             onChangeText={(v) => setForm((p) => ({ ...p, montant: v.replace(/[^\d]/g, "") }))}
             keyboardType="number-pad"
           />
-          <Field
-            label="Date (AAAA-MM-JJ)"
-            value={form.dateDepense}
-            onChangeText={(v) => setForm((p) => ({ ...p, dateDepense: v }))}
-            autoCapitalize="none"
-            maxLength={10}
-          />
+          <ChampDate label="Date" valeur={form.dateDepense} onChange={(v) => setForm((p) => ({ ...p, dateDepense: v }))} />
           <Text style={styles.label}>{T("Catégorie")}</Text>
           {CATEGORIES_DEPENSE.map((c) => (
             <Choice key={c} label={LIBELLE_CATEGORIE[c]} selected={form.categorie === c} onPress={() => setForm((p) => ({ ...p, categorie: c }))} />

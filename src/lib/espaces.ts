@@ -106,15 +106,17 @@ const ESPACES: Record<string, Espace> = {
     titre: "Espace comptable",
     accueil: "/comptable/dashboard",
     modules: [
-      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/comptable/dashboard" },
-      { libelle: "Paiements", icone: "payments", chemin: "/comptable/paiements" },
-      { libelle: "Trésorerie", icone: "account-balance", chemin: "/comptable/tresorerie" },
-      { libelle: "Créances", icone: "pending-actions", chemin: "/comptable/creances" },
-      { libelle: "Dépenses", icone: "money-off", chemin: "/comptable/depenses" },
-      { libelle: "Budget", icone: "pie-chart", chemin: "/comptable/budget" },
-      { libelle: "Journal", icone: "menu-book", chemin: "/comptable/journal" },
-      { libelle: "Reçus", icone: "receipt-long", chemin: "/comptable/recus" },
-      { libelle: "Rapports", icone: "analytics", chemin: "/comptable/rapports" },
+      { libelle: "Tableau de bord", icone: "dashboard", chemin: "/comptable/dashboard", ecran: "/pro/comptable/dashboard" },
+      { libelle: "Trésorerie", icone: "account-balance", chemin: "/comptable/tresorerie", ecran: "/pro/comptable/tresorerie" },
+      { libelle: "Budget", icone: "pie-chart", chemin: "/comptable/budget", ecran: "/pro/comptable/budget" },
+      { libelle: "Journal", icone: "menu-book", chemin: "/comptable/journal", ecran: "/pro/comptable/journal" },
+      { libelle: "Paiements", icone: "payments", chemin: "/comptable/paiements", ecran: "/pro/comptable/paiements" },
+      { libelle: "Créances", icone: "pending-actions", chemin: "/comptable/creances", ecran: "/pro/comptable/creances" },
+      { libelle: "Dépenses", icone: "money-off", chemin: "/comptable/depenses", ecran: "/pro/comptable/depenses" },
+      { libelle: "Rapports", icone: "analytics", chemin: "/comptable/rapports", ecran: "/pro/comptable/rapports" },
+      { libelle: "Commissions", icone: "handshake", chemin: "/comptable/commerciaux", ecran: "/pro/comptable/commerciaux" },
+      { libelle: "Reçus", icone: "receipt-long", chemin: "/comptable/recus", ecran: "/pro/comptable/recus" },
+      { libelle: "Logs", icone: "terminal", chemin: "/comptable/logs", ecran: "/pro/comptable/logs" },
     ],
   },
   commercial: {
@@ -173,10 +175,6 @@ export function hrefWeb(chemin: string, titre?: string): string {
   return `/web?${q.toString()}`;
 }
 
-/**
- * Lien interne du superadmin : écran natif du module s'il existe, sinon la
- * page du site (en attendant son portage natif).
- */
 /** Pages superadmin hors menu déjà portées en écrans natifs. */
 const ECRANS_SUPERADMIN_HORS_MENU: Record<string, string> = {
   "/superadmin/roles": "/pro/superadmin/roles",
@@ -194,7 +192,13 @@ const ECRANS_SUPERADMIN_HORS_MENU: Record<string, string> = {
   "/superadmin/storiz": "/pro/superadmin/storiz",
   "/superadmin/immobilier": "/pro/superadmin/immobilier",
   "/superadmin/otelix": "/pro/superadmin/otelix",
+  "/superadmin/comptable": "/pro/superadmin/comptable",
 };
+
+/**
+ * Lien interne du superadmin : écran natif du module s'il existe, sinon la
+ * page du site (en attendant son portage natif).
+ */
 
 export function ouvrirSuperadmin(chemin: string, titre?: string): void {
   // Fiche d'un hôtel : écran natif.

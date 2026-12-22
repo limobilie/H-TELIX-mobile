@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotosVisage, type PhotosVisageValeur } from "@/components/arrivee/PhotosVisage";
 import { Button } from "@/components/ui/Button";
 import { Choice } from "@/components/ui/Choice";
+import { ChampDate } from "@/components/ui/ChampDate";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
@@ -197,14 +198,14 @@ export default function EnregistrementScreen() {
   const suivant = () => {
     setErreur("");
     if (etape === "sejour") {
-      if (!DATE.test(arrivee) || !DATE.test(depart)) return setErreur(T("Dates au format AAAA-MM-JJ."));
+      if (!DATE.test(arrivee) || !DATE.test(depart)) return setErreur(T("Choisissez les dates d'arrivée et de départ."));
       if (arrivee < isoJour()) return setErreur(T("La date d'arrivée ne peut pas être passée."));
       if (nuits <= 0) return setErreur(T("La date de départ doit suivre la date d'arrivée."));
       if (!repartitionOk) return setErreur(T("Répartissez tous les voyageurs, avec au moins un adulte par chambre."));
     }
     if (etape === "infos" && (!prenom.trim() || !nom.trim() || !telephone.trim())) return setErreur(T("Prénom, nom et téléphone sont obligatoires."));
     if (etape === "cni") {
-      if (cniExpiration.trim() && !DATE.test(cniExpiration.trim())) return setErreur(T("Date d’expiration au format AAAA-MM-JJ."));
+      if (cniExpiration.trim() && !DATE.test(cniExpiration.trim())) return setErreur(T("Date d’expiration invalide."));
       if (!cni.recto || !cni.verso) return setErreur(T("Ajoutez les photos recto et verso de votre pièce."));
     }
     if (etape === "visage" && (!visage.front || !visage.left || !visage.right)) return setErreur(T("Prenez les trois photos du visage."));
@@ -225,8 +226,8 @@ export default function EnregistrementScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
         {etape === "sejour" ? (
           <>
-            <Field label="Arrivée (AAAA-MM-JJ)" value={arrivee} onChangeText={setArrivee} keyboardType="numbers-and-punctuation" maxLength={10} />
-            <Field label="Départ (AAAA-MM-JJ)" value={depart} onChangeText={setDepart} keyboardType="numbers-and-punctuation" maxLength={10} />
+            <ChampDate label="Arrivée" valeur={arrivee} onChange={setArrivee} min={isoJour()} />
+            <ChampDate label="Départ" valeur={depart} onChange={setDepart} min={arrivee} />
             {nuits > 0 ? <Text style={styles.muted}>{nuits} {T(nuits > 1 ? "nuits" : "nuit")}</Text> : null}
             <Compteur label="Adultes" valeur={adultes} min={1} max={20} onChange={setAdultes} />
             <Compteur label="Enfants" valeur={enfants} min={0} max={20} onChange={setEnfants} />
@@ -266,7 +267,7 @@ export default function EnregistrementScreen() {
         {etape === "cni" ? (
           <>
             <Field label="Numéro de la pièce" value={cniNumero} onChangeText={setCniNumero} autoCapitalize="characters" autoCorrect={false} />
-            <Field label="Date d’expiration (AAAA-MM-JJ)" value={cniExpiration} onChangeText={setCniExpiration} keyboardType="numbers-and-punctuation" maxLength={10} />
+            <ChampDate label="Date d’expiration" valeur={cniExpiration} onChange={setCniExpiration} effacable />
             <View style={{ flexDirection: "row", gap: 12 }}>
               {(["recto", "verso"] as const).map((face) => (
                 <Pressable key={face} onPress={() => choisirCni(face)} disabled={envoiCni !== null} style={styles.photo}>

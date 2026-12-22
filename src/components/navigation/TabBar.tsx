@@ -2,7 +2,7 @@ import * as WebBrowser from "expo-web-browser";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useNotifications } from "@/hooks/queries";
+import { useBadgeApp } from "@/hooks/useBadgeApp";
 import { useNouveauxCadeaux } from "@/hooks/useNouveauxCadeaux";
 import { STORIZ_URL } from "@/lib/config";
 import { useAuth } from "@/providers/AuthProvider";
@@ -19,7 +19,7 @@ type Onglet = { route: string; label: string; icon: IconName; connecte?: boolean
  * web/components/feed/FeedBottomNav.tsx : Accueil · Réel · Hôtel · Média (+) · Storiz ·
  * Notifs · Profil. Réel, Média et Notifs n'apparaissent qu'aux comptes connectés ;
  * Storiz ouvre la boutique externe. Onglets de largeur égale, l'actif en
- * gras ; un point rouge signale des notifications non lues.
+ * gras ; une pastille rouge chiffrée compte les notifications non lues.
  */
 const ONGLETS: Onglet[] = [
   { route: "index", label: "Accueil", icon: "home" },
@@ -32,8 +32,8 @@ const ONGLETS: Onglet[] = [
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { session } = useAuth();
   const { T } = useT();
-  const { data: notifs } = useNotifications();
-  const nonLues = session ? notifs?.unreadCount ?? 0 : 0;
+  // Nombre de non lues : pastille chiffrée ici et sur l'icône de l'appli.
+  const nonLues = useBadgeApp();
   // Point rouge sur Profil : nouveaux cadeaux (comme FeedBottomNav du web).
   const cadeaux = useNouveauxCadeaux();
   const nouveauxCadeaux = session ? cadeaux.total : 0;
@@ -62,7 +62,11 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
       >
         <View>
           <Icon name={o.icon} size={23} color={actif ? colors.white : colors.white70} />
-          {o.route === "notifications" && nonLues > 0 ? <View style={styles.dot} /> : null}
+          {o.route === "notifications" && nonLues > 0 ? (
+            <View style={styles.compteur}>
+              <Text style={styles.compteurTexte}>{nonLues > 99 ? "99+" : nonLues}</Text>
+            </View>
+          ) : null}
           {o.route === "profil" && nouveauxCadeaux > 0 ? <View style={styles.dot} /> : null}
         </View>
         <Text numberOfLines={1} style={[styles.label, actif && styles.labelActif]}>
@@ -125,6 +129,22 @@ const styles = StyleSheet.create({
   tab: { flex: 1, flexBasis: 0, alignItems: "center", justifyContent: "center", gap: 4 },
   label: { color: colors.white70, fontFamily: fonts.syneBold, fontSize: 10, letterSpacing: -0.2 },
   labelActif: { color: colors.white, fontFamily: fonts.syneExtraBold },
+  // Pastille chiffrée façon Facebook (nombre de notifications non lues).
+  compteur: {
+    position: "absolute",
+    top: -6,
+    left: 13,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: colors.otelixRed,
+    borderWidth: 1.5,
+    borderColor: colors.black,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  compteurTexte: { color: colors.white, fontFamily: fonts.interBold, fontSize: 10, lineHeight: 12 },
   dot: {
     position: "absolute",
     top: -1,

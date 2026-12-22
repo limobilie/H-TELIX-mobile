@@ -36,7 +36,7 @@ function notifications(): typeof NotificationsModule | null {
         shouldShowBanner: true,
         shouldShowList: true,
         shouldPlaySound: true,
-        shouldSetBadge: false,
+        shouldSetBadge: true,
       }),
     });
   }
@@ -127,4 +127,21 @@ export function surOuvertureNotification(ouvrir: (chemin: string) => void): () =
     actif = false;
     abonnement.remove();
   };
+}
+
+/**
+ * Pastille rouge sur l'icône de l'appli (comme Facebook) : nombre de
+ * notifications non lues. À 0, la pastille disparaît et les notifications
+ * déjà affichées dans le centre de notifications du téléphone sont retirées.
+ * Sans effet dans Expo Go ou si le lanceur Android ne gère pas les pastilles.
+ */
+export async function majBadgeApp(nombre: number): Promise<void> {
+  const Notifications = notifications();
+  if (!Notifications || Platform.OS === "web") return;
+  try {
+    await Notifications.setBadgeCountAsync(Math.max(0, nombre));
+    if (nombre <= 0) await Notifications.dismissAllNotificationsAsync();
+  } catch {
+    /* pastille facultative */
+  }
 }
