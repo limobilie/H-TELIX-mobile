@@ -111,7 +111,11 @@ export default function IaConseilScreen() {
             <View style={styles.jauge}>
               <View style={[styles.jaugePleine, { width: `${Math.max(0, Math.min(100, k?.aiScore ?? 0))}%` }]} />
             </View>
-            <Text style={stylesPro.petit}><Tr>Potentiel d&apos;optimisation élevé</Tr></Text>
+            {typeof k?.aiScore === "number" ? (
+              <Text style={stylesPro.petit}>
+                <Tr>{k.aiScore >= 75 ? "Bonne performance" : k.aiScore >= 50 ? "Potentiel d'optimisation" : "Potentiel d'optimisation élevé"}</Tr>
+              </Text>
+            ) : null}
           </View>
           <View style={styles.kpis}>
             <Kpi libelle="Taux d'Occupation" icone="hotel" valeur={k ? `${k.occupancyRate}%` : "—"} sous={k ? `Sur ${k.totalRooms} chambres configurées` : ""} />

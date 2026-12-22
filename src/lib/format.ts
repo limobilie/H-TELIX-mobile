@@ -107,3 +107,13 @@ export function ajouterHeures(hhmm: string, heures: number): string {
   const total = (((h + heures) % 24) + 24) % 24;
   return `${String(total).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`;
 }
+
+const JOURS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+const JOURS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "2026-12-24" → « Jeu » (en anglais : « Thu »). */
+export function jourSemaine(iso: string | null | undefined): string {
+  const d = lireDate(iso);
+  if (!d) return "";
+  return (langueActive() === "en" ? JOURS_EN : JOURS)[d.getDay()];
+}

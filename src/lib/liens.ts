@@ -109,6 +109,12 @@ export function ecranPourCheminSite(chemin: string | null | undefined): string |
     "/admin/exchange": "/pro/exchange",
     "/admin/ia-conseil": "/pro/ia-conseil",
     "/admin/securite": "/pro/securite",
+    "/ia/yield": "/pro/ia-yield",
+    "/ia/revenue": "/pro/ia-revenue",
+    "/ia/stocks": "/pro/ia-stocks",
+    "/ia/simulateur": "/pro/ia-simulateur",
+    "/ia/rapport": "/pro/ia-rapport",
+    "/borne/check-in": "/pro/borne",
     "/admin/favoris": "/pro/favoris",
   };
   return fixes[cheminSeul.replace(/\/$/, "")] ?? null;

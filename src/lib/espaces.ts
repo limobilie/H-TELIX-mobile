@@ -71,12 +71,12 @@ const MODULES_HOTEL: Module[] = [
   { libelle: "Favoris", icone: "favorite", chemin: "/admin/favoris", ecran: "/pro/favoris" },
   { libelle: "Paramètres", icone: "settings", chemin: "/admin/parametres", ecran: "/pro/parametres" },
   { libelle: "Support", icone: "help-outline", chemin: "/admin/support", ecran: "/pro/support" },
-  { libelle: "Yield Management", icone: "trending-up", chemin: "/ia/yield" },
-  { libelle: "Revenue & Tarifs", icone: "attach-money", chemin: "/ia/revenue" },
-  { libelle: "Stocks prédictifs", icone: "insights", chemin: "/ia/stocks" },
-  { libelle: "Simulateur IA", icone: "science", chemin: "/ia/simulateur" },
-  { libelle: "Rapports IA", icone: "analytics", chemin: "/ia/rapport" },
-  { libelle: "Borne check-in", icone: "tablet-android", chemin: "/borne/check-in" },
+  { libelle: "Yield Management", icone: "trending-up", chemin: "/ia/yield", ecran: "/pro/ia-yield" },
+  { libelle: "Revenue & Tarifs", icone: "attach-money", chemin: "/ia/revenue", ecran: "/pro/ia-revenue" },
+  { libelle: "Stocks prédictifs", icone: "insights", chemin: "/ia/stocks", ecran: "/pro/ia-stocks" },
+  { libelle: "Simulateur IA", icone: "science", chemin: "/ia/simulateur", ecran: "/pro/ia-simulateur" },
+  { libelle: "Rapports IA", icone: "analytics", chemin: "/ia/rapport", ecran: "/pro/ia-rapport" },
+  { libelle: "Borne check-in", icone: "tablet-android", chemin: "/borne/check-in", ecran: "/pro/borne" },
 ];
 
 const ESPACES: Record<string, Espace> = {
