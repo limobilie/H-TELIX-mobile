@@ -9,7 +9,6 @@ import { SocialListsSheet, type OngletSocial } from "@/components/social/SocialL
 import { SignalementSheet } from "@/components/support/SignalementSheet";
 import { Button } from "@/components/ui/Button";
 import { ChampDate } from "@/components/ui/ChampDate";
-import { Sheet } from "@/components/ui/Sheet";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Stars } from "@/components/ui/Stars";
 import { Loading, Message } from "@/components/ui/States";
@@ -29,6 +28,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
 import { AProposVoyageurSheet } from "./AProposVoyageurSheet";
+import { ModaleMissWe } from "./ModaleMissWe";
 
 type Onglet = "videos" | "hotels";
 const VERT = "#22c55e";
@@ -359,19 +359,7 @@ export function ProfilVoyageur({ idOuPseudo, dansOnglet = false }: { idOuPseudo:
             <Action icone="card-giftcard" couleur="#10b981" label="Cadeaux" pastille={cadeaux.total} onPress={() => router.push("/cadeaux")} />
             <Action image={require("../../../assets/images/misswe-logo.jpg")} label="Miss Wê" brut onPress={() => setMissOuvert(true)} />
           </View>
-          <Sheet visible={missOuvert} onClose={() => setMissOuvert(false)} title="Miss Wê" icon="emoji-events">
-            <Button
-              label="Site officiel"
-              icon="language"
-              variant="secondary"
-              onPress={() => { setMissOuvert(false); Linking.openURL("https://www.misswe.ci/").catch(() => {}); }}
-            />
-            <Button
-              label="Votez pour une Miss"
-              icon="how-to-vote"
-              onPress={() => { setMissOuvert(false); router.push("/miss-vote"); }}
-            />
-          </Sheet>
+          <ModaleMissWe visible={missOuvert} onClose={() => setMissOuvert(false)} />
           {cadeaux.total > 0 ? (
             <Pressable onPress={() => router.push("/cadeaux")} style={styles.bandeau}>
               <View style={styles.bandeauIcone}><Icon name="redeem" size={20} color={colors.white} /></View>

@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
+import { apresFermeture } from "@/lib/apresFermeture";
 import { actualiserRolesComptes, libelleRole, listerComptes, memoriserCompteActif, retirerCompte, type CompteAffiche } from "@/lib/comptesMemorises";
 import { accueilPro } from "@/lib/espaces";
 import { useAuth } from "@/providers/AuthProvider";
@@ -55,7 +56,7 @@ export function SectionConnexion() {
     }
     setOuvert(false);
     // Page d'arrivée selon le compte (même règle qu'après la connexion).
-    router.replace((accueilPro(c.role) ?? "/profil") as never);
+    apresFermeture(() => router.replace((accueilPro(c.role) ?? "/profil") as never));
   };
 
   const retirer = async (c: CompteAffiche) => {
@@ -71,7 +72,7 @@ export function SectionConnexion() {
     await memoriserCompteActif();
     setEnCours(null);
     setOuvert(false);
-    router.push("/connexion");
+    apresFermeture(() => router.push("/connexion"));
   };
 
   const deconnexion = () =>

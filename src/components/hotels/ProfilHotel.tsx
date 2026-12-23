@@ -27,6 +27,7 @@ import {
 import { useHotelDetail, useHotelStats } from "@/hooks/queries";
 import { useFeedSubscription } from "@/hooks/useFeedSubscription";
 import { alerte } from "@/lib/alerte";
+import { apresFermeture } from "@/lib/apresFermeture";
 import { API_URL } from "@/lib/config";
 import { noterConsultation } from "@/lib/historique";
 import type { HotelDetail, HotelFeedItem } from "@/lib/types";
@@ -173,8 +174,11 @@ export function ProfilHotel({ id, dansOnglet = false }: { id: string; dansOnglet
             <Pressable onPress={partager} style={styles.carreHaut} accessibilityLabel={T("Partager")}>
               <Icon name="share" size={20} />
             </Pressable>
-            {dansOnglet ? (
-              <Pressable onPress={() => router.push("/mon-compte")} style={styles.carreHaut} accessibilityLabel={T("Menu")}>
+            {/* Menu (☰) du compte hôtel : « Paramètres et compte » (contenu du
+                menu ⚙ du site, HotelSettingsModal) — seul accès aux paramètres,
+                dans l'onglet Profil comme sur la fiche ouverte depuis la liste. */}
+            {estProprietaire ? (
+              <Pressable onPress={() => setParametres(true)} style={styles.carreHaut} accessibilityLabel={T("Menu")}>
                 <Icon name="menu" size={20} />
               </Pressable>
             ) : null}
@@ -274,11 +278,11 @@ export function ProfilHotel({ id, dansOnglet = false }: { id: string; dansOnglet
 
           {/* Boutons d'action */}
           {proprietaire ? (
-            <View style={styles.actions}>
-              <BoutonTexte libelle="À PROPOS" onPress={() => setAPropos(true)} />
-              <BoutonTexte libelle="MON ESPACE" icone="space-dashboard" bordure="rgba(229,0,10,0.5)" onPress={() => router.push("/pro/hotel")} />
-              {peutFaireLive ? <BoutonCarre icone="videocam" couleur="#FF4D55" onPress={() => router.push("/lives/diffuser")} libelle={T("Lancer un live")} /> : null}
-              <BoutonCarre icone="settings" onPress={() => setParametres(true)} libelle={T("Paramètres et compte")} />
+            <View style={[styles.actions, { gap: 10, alignItems: "center" }]}>
+              {/* Paramètres : dans le menu ☰ en haut (même contenu, plus de bouton ⚙). */}
+              <BoutonPro libelle="À propos" icone="info-outline" onPress={() => setAPropos(true)} />
+              <BoutonPro libelle="Mon espace" icone="space-dashboard" onPress={() => router.push("/pro/hotel")} principal />
+              {peutFaireLive ? <BoutonCarre icone="videocam" couleur="#FF4D55" onPress={() => router.push("/lives/diffuser")} libelle={T("Lancer un live")} grand /> : null}
             </View>
           ) : (
             <View style={styles.actions}>
@@ -359,9 +363,10 @@ export function ProfilHotel({ id, dansOnglet = false }: { id: string; dansOnglet
       {dansOnglet ? <View style={[styles.barreOnglet, { top: insets.top + 6 }]} pointerEvents="box-none">{actionsHaut}</View> : null}
       <AProposSheet visible={aPropos} onClose={() => setAPropos(false)} hotel={hotel} />
       <LecteurVideosHotel items={itemsLecteur} depart={lecture} nom={hotel.nom} onClose={() => setLecture(null)} />
+      {/* Accessible aussi en « Vue Visiteur » depuis le menu ☰ de l'onglet. */}
+      {estProprietaire ? <ParametresHotelSheet visible={parametres} onClose={() => setParametres(false)} nonLues={cloche.nonLues} peutFaireLive={peutFaireLive} onNotifications={() => router.push("/notifications")} /> : null}
       {proprietaire ? (
         <>
-          <ParametresHotelSheet visible={parametres} onClose={() => setParametres(false)} nonLues={cloche.nonLues} peutFaireLive={peutFaireLive} onNotifications={() => router.push("/notifications")} />
           <SocialHotelSheet hotelId={hotel.id} onglet={social} onOnglet={setSocial} onClose={() => setSocial(null)} nbAbonnements={stats?.abonnements ?? 0} nbFans={abonnement.totalSubscribers} />
         </>
       ) : null}
@@ -387,9 +392,31 @@ function BoutonTexte({ libelle, icone, onPress, fond, bordure }: { libelle: stri
   );
 }
 
-function BoutonCarre({ icone, onPress, libelle, couleur, fond, badge }: { icone: IconName; onPress: () => void; libelle: string; couleur?: string; fond?: string; badge?: number }) {
+/** Bouton d'action du propriétaire (À propos, Mon espace) : grand, arrondi, icône + libellé. */
+function BoutonPro({ libelle, icone, onPress, principal }: { libelle: string; icone: IconName; onPress: () => void; principal?: boolean }) {
+  const contenu = (
+    <>
+      <Icon name={icone} size={18} color={colors.white} />
+      <Text style={styles.proTexte} numberOfLines={1} adjustsFontSizeToFit><Tr>{libelle}</Tr></Text>
+      {principal ? <Icon name="arrow-forward" size={16} color="rgba(255,255,255,0.85)" /> : null}
+    </>
+  );
   return (
-    <Pressable onPress={onPress} accessibilityLabel={libelle} style={[styles.bouton, styles.boutonCarre, fond ? { backgroundColor: fond, borderColor: fond } : null]}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
+      {principal ? (
+        <LinearGradient colors={["#FF1E27", "#B80008"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pro, styles.proPrincipal]}>
+          {contenu}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.pro, styles.proSecondaire]}>{contenu}</View>
+      )}
+    </Pressable>
+  );
+}
+
+function BoutonCarre({ icone, onPress, libelle, couleur, fond, badge, grand }: { icone: IconName; onPress: () => void; libelle: string; couleur?: string; fond?: string; badge?: number; grand?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={libelle} style={[styles.bouton, styles.boutonCarre, grand && styles.carreGrand, fond ? { backgroundColor: fond, borderColor: fond } : null]}>
       <Icon name={icone} size={18} color={couleur ?? colors.white} />
       {badge ? <Text style={styles.pastille}>{badge}</Text> : null}
     </Pressable>
@@ -409,9 +436,9 @@ function AProposSheet({ visible, onClose, hotel }: { visible: boolean; onClose: 
     <Sheet visible={visible} onClose={onClose} title={hotel.nom.toUpperCase()} subtitle={sousTitre} icon="info">
       {/* Résumé rapide */}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Resume titre="Catégorie" valeur={hotel.type_etablissement || T("Hôtel")} />
-        <Resume titre="Standing" valeur={hotel.etoiles ? `${hotel.etoiles} ${T("Étoiles")}` : T("Certifié")} />
-        <Resume titre="Ville" valeur={hotel.ville} />
+        <Resume icone="apartment" titre="Catégorie" valeur={hotel.type_etablissement || T("Hôtel")} />
+        <Resume icone="star" titre="Standing" valeur={hotel.etoiles ? `${hotel.etoiles} ${T("Étoiles")}` : T("Certifié")} />
+        <Resume icone="place" titre="Ville" valeur={hotel.ville} />
       </View>
 
       <Section icone="description" titre="Présentation de l'établissement">
@@ -440,7 +467,7 @@ function AProposSheet({ visible, onClose, hotel }: { visible: boolean; onClose: 
               const m = equipement(f);
               return (
                 <View key={f} style={styles.equipement}>
-                  <Icon name={m.icone} size={16} color={colors.white70} />
+                  <View style={styles.equipementIcone}><Icon name={m.icone} size={15} color={colors.white85} /></View>
                   <Text style={styles.equipementTexte} numberOfLines={1}>{Tauto(m.libelle)}</Text>
                 </View>
               );
@@ -462,20 +489,24 @@ function AProposSheet({ visible, onClose, hotel }: { visible: boolean; onClose: 
         <Text style={[styles.texte, styles.bloc, { fontFamily: fonts.interMedium, fontSize: 12 }]}>
           {[hotel.adresse, hotel.quartier, hotel.ville, hotel.pays].filter(Boolean).join(", ")}
         </Text>
-        {gps ? <View style={{ marginTop: 10 }}><CarteLocalisation lat={lat} lng={lng} hauteur={180} /></View> : null}
+        {gps ? <View style={styles.carteCadre}><CarteLocalisation lat={lat} lng={lng} hauteur={180} /></View> : null}
       </Section>
 
-      <Pressable onPress={() => { onClose(); router.push({ pathname: "/reservation", params: { hotel: hotel.id } }); }} style={styles.reserver}>
-        <Text style={styles.reserverTexte}><Tr>{"Voir les chambres & réserver"}</Tr></Text>
-        <Icon name="arrow-forward" size={15} />
+      <Pressable onPress={() => { onClose(); apresFermeture(() => router.push({ pathname: "/reservation", params: { hotel: hotel.id } })); }} style={styles.reserver}>
+        <LinearGradient colors={["#FF1E27", "#B80008"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.reserverFond}>
+          <Icon name="king-bed" size={18} />
+          <Text style={styles.reserverTexte}><Tr>{"Voir les chambres & réserver"}</Tr></Text>
+          <Icon name="arrow-forward" size={16} />
+        </LinearGradient>
       </Pressable>
     </Sheet>
   );
 }
 
-function Resume({ titre, valeur }: { titre: string; valeur: string }) {
+function Resume({ icone, titre, valeur }: { icone: IconName; titre: string; valeur: string }) {
   return (
     <View style={styles.resume}>
+      <View style={styles.resumeIcone}><Icon name={icone} size={16} color={colors.otelixRed} /></View>
       <Text style={styles.resumeTitre}><Tr>{titre}</Tr></Text>
       <Text style={styles.resumeValeur} numberOfLines={1}>{valeur}</Text>
     </View>
@@ -486,9 +517,9 @@ function Section({ icone, titre, couleur, droite, children }: { icone: IconName;
   return (
     <View>
       <View style={styles.sectionEntete}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Icon name={iconeMaterial(icone, "info")} size={14} color={couleur ?? colors.otelixRed} />
-          <Text style={styles.sectionTitre}><Tr>{titre}</Tr></Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
+          <View style={styles.sectionPuce}><Icon name={iconeMaterial(icone, "info")} size={14} color={couleur ?? colors.otelixRed} /></View>
+          <Text style={styles.sectionTitre} numberOfLines={1}><Tr>{titre}</Tr></Text>
         </View>
         {droite}
       </View>
@@ -509,7 +540,10 @@ function Contact({ icone, titre, valeur, action, rouge = false, onPress }: { ico
           <Text style={styles.contactValeur} numberOfLines={1}>{valeur}</Text>
         </View>
       </View>
-      <Text style={styles.contactAction}><Tr>{action}</Tr></Text>
+      <View style={[styles.contactAction, rouge && styles.contactActionRouge]}>
+        <Text style={styles.contactActionTexte}><Tr>{action}</Tr></Text>
+        <Icon name="chevron-right" size={14} color={colors.white} />
+      </View>
     </Pressable>
   );
 }
@@ -541,6 +575,11 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 6 },
   bouton: { height: 36, paddingHorizontal: 10, borderRadius: 3, backgroundColor: "#1a1b24", borderWidth: 1, borderColor: colors.white20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   boutonCarre: { width: 36, paddingHorizontal: 0 },
+  carreGrand: { width: 46, height: 46, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.06)", borderColor: "rgba(255,77,85,0.45)" },
+  pro: { height: 46, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 14 },
+  proPrincipal: { shadowColor: "#E5000A", shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  proSecondaire: { backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: colors.white20 },
+  proTexte: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 13, letterSpacing: 0.3 },
   boutonTexte: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 11, textTransform: "uppercase" },
   pastille: { position: "absolute", top: -5, right: -5, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: ROUGE, color: colors.white, fontFamily: fonts.interBold, fontSize: 10, textAlign: "center", lineHeight: 16, overflow: "hidden" },
   carrousel: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
@@ -563,23 +602,30 @@ const styles = StyleSheet.create({
   aucune: { alignItems: "center", gap: 8, paddingVertical: 56, paddingHorizontal: 16, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: colors.white10 },
   aucuneTexte: { color: colors.white60, fontFamily: fonts.inter, fontSize: 12, textAlign: "center" },
   // À propos
-  resume: { flex: 1, padding: 10, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.03)", borderWidth: 1, borderColor: colors.white10, alignItems: "center" },
-  resumeTitre: { color: "rgba(255,255,255,0.4)", fontFamily: fonts.interBold, fontSize: 10, textTransform: "uppercase" },
-  resumeValeur: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12, marginTop: 2 },
-  sectionEntete: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  sectionTitre: { color: colors.white50, fontFamily: fonts.interBold, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.8 },
-  texte: { color: colors.white85, fontFamily: fonts.inter, fontSize: 13, lineHeight: 20 },
-  bloc: { padding: 14, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.03)", borderWidth: 1, borderColor: "rgba(255,255,255,0.05)" },
-  contact: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: colors.white10 },
-  contactIcone: { width: 32, height: 32, borderRadius: 3, backgroundColor: colors.white10, alignItems: "center", justifyContent: "center" },
-  contactTitre: { color: colors.white50, fontFamily: fonts.interBold, fontSize: 10, textTransform: "uppercase" },
-  contactValeur: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
-  contactAction: { color: colors.white, fontFamily: fonts.interBold, fontSize: 11, backgroundColor: colors.white15, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 3, overflow: "hidden" },
+  resume: { flex: 1, paddingVertical: 12, paddingHorizontal: 8, gap: 4, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.035)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", alignItems: "center" },
+  resumeTitre: { color: colors.white50, fontFamily: fonts.interBold, fontSize: 9, textTransform: "uppercase", letterSpacing: 0.8 },
+  resumeValeur: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 13 },
+  sectionEntete: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.white15 },
+  sectionTitre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 12, textTransform: "uppercase", letterSpacing: 0.8, flexShrink: 1 },
+  texte: { color: colors.white85, fontFamily: fonts.inter, fontSize: 13.5, lineHeight: 21 },
+  bloc: { padding: 16, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.035)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
+  contact: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.035)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
+  contactIcone: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.white10, alignItems: "center", justifyContent: "center" },
+  contactTitre: { color: colors.white50, fontFamily: fonts.interBold, fontSize: 9, textTransform: "uppercase", letterSpacing: 0.8 },
+  contactValeur: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 13, marginTop: 1 },
+  contactAction: { flexDirection: "row", alignItems: "center", gap: 2, paddingLeft: 12, paddingRight: 8, height: 30, borderRadius: 15, backgroundColor: colors.white15 },
   equipements: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  equipement: { width: "48%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: "rgba(255,255,255,0.05)" },
-  equipementTexte: { color: colors.white85, fontFamily: fonts.inter, fontSize: 12, flexShrink: 1 },
-  itineraire: { flexDirection: "row", alignItems: "center", gap: 4 },
+  equipement: { width: "48%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 10, backgroundColor: "rgba(255,255,255,0.035)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", borderRadius: 12 },
+  equipementTexte: { color: colors.white85, fontFamily: fonts.interMedium, fontSize: 12, flexShrink: 1 },
+  itineraire: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: "rgba(229,0,10,0.12)", borderWidth: 1, borderColor: "rgba(229,0,10,0.35)" },
   itineraireTexte: { color: colors.otelixRed, fontFamily: fonts.interBold, fontSize: 11 },
-  reserver: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 3, backgroundColor: ROUGE },
-  reserverTexte: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
+  reserverFond: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 50, paddingHorizontal: 16 },
+  resumeIcone: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(229,0,10,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 2 },
+  sectionPuce: { width: 26, height: 26, borderRadius: 8, backgroundColor: "rgba(229,0,10,0.12)", alignItems: "center", justifyContent: "center" },
+  contactActionRouge: { backgroundColor: ROUGE },
+  contactActionTexte: { color: colors.white, fontFamily: fonts.interBold, fontSize: 11 },
+  equipementIcone: { width: 28, height: 28, borderRadius: 8, backgroundColor: colors.white08, alignItems: "center", justifyContent: "center" },
+  carteCadre: { marginTop: 12, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
+  reserver: { borderRadius: 14, overflow: "hidden", shadowColor: "#E5000A", shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  reserverTexte: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.8 },
 });

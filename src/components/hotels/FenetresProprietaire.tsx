@@ -8,6 +8,7 @@ import { Tr } from "@/components/ui/Tr";
 import { useFeedSubscription } from "@/hooks/useFeedSubscription";
 import { useSocialHotel, type CompteSocialHotel } from "@/hooks/profil-hotel";
 import { dateCourte, nomVoyageur } from "@/lib/format";
+import { apresFermeture } from "@/lib/apresFermeture";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
 
@@ -21,7 +22,8 @@ import { colors, fonts } from "@/theme";
 export function ParametresHotelSheet({ visible, onClose, nonLues, peutFaireLive, onNotifications }: {
   visible: boolean; onClose: () => void; nonLues: number; peutFaireLive: boolean; onNotifications: () => void;
 }) {
-  const aller = (chemin: string) => { onClose(); router.push(chemin as never); };
+  // Navigation après la fermeture du tiroir (sinon l'écran ouvert peut rester figé).
+  const aller = (chemin: string) => { onClose(); apresFermeture(() => router.push(chemin as never)); };
   return (
     <Sheet visible={visible} onClose={onClose} title="Paramètres et compte" icon="settings">
       <Groupe titre="Mon établissement">
@@ -31,12 +33,16 @@ export function ParametresHotelSheet({ visible, onClose, nonLues, peutFaireLive,
         <Ligne icone="event-available" titre="Réservations" onPress={() => aller("/pro/reservations")} />
       </Groupe>
       <Groupe titre="Activité">
-        <Ligne icone="notifications" titre="Notifications" badge={nonLues || undefined} onPress={() => { onClose(); onNotifications(); }} />
+        <Ligne icone="notifications" titre="Notifications" badge={nonLues || undefined} onPress={() => { onClose(); apresFermeture(onNotifications); }} />
         {peutFaireLive ? <Ligne icone="videocam" titre="Lancer un live" sousTitre="En direct avec vos abonnés" onPress={() => aller("/lives/diffuser")} /> : null}
       </Groupe>
       <Groupe titre="Abonnement & paiements">
         <Ligne icone="workspace-premium" titre="Mon abonnement" sousTitre="Formule OTELIX et renouvellement" onPress={() => aller("/pro/abonnement")} />
         <Ligne icone="account-balance" titre="Moyen de versement" sousTitre="Où recevoir l'argent de vos réservations" onPress={() => aller("/pro/parametres")} />
+      </Groupe>
+      {/* Mentions légales et version : l'ancien écran compte y menait aussi. */}
+      <Groupe titre="OTELIX">
+        <Ligne icone="info-outline" titre="À propos d'OTELIX" sousTitre="Informations légales, version de l'appli" onPress={() => aller("/a-propos")} />
       </Groupe>
       <SectionConnexion />
     </Sheet>
@@ -74,7 +80,7 @@ export function SocialHotelSheet({ hotelId, onglet, onOnglet, onClose, nbAbonnem
   const { T } = useT();
   const q = useSocialHotel(hotelId, onglet !== null);
   const d = q.data;
-  const ouvrir = (href: string) => { onClose(); router.push(href as never); };
+  const ouvrir = (href: string) => { onClose(); apresFermeture(() => router.push(href as never)); };
 
   return (
     <Sheet visible={onglet !== null} onClose={onClose} title={onglet === "fans" ? "Fans" : "Abonnements"} icon="groups">

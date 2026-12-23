@@ -10,15 +10,15 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Tr } from "@/components/ui/Tr";
 import { useChambres, useHistoriqueChambre, useHotelPro, useStatutChambre, type Chambre, type StatutChambre } from "@/hooks/pro";
 import { alerte } from "@/lib/alerte";
-import { hrefWeb } from "@/lib/espaces";
+import { apresFermeture } from "@/lib/apresFermeture";
 import { dateCourte, fcfa } from "@/lib/format";
 import { colors, fonts } from "@/theme";
 
 /**
  * Chambres de l'établissement (web/app/admin/chambres) : état en temps réel,
- * changement rapide de statut et historique des séjours. La création et la
- * modification des fiches (photos, tarifs, équipements) restent sur la page
- * du site, ouverte dans l'appli.
+ * changement rapide de statut et historique des séjours. Ajout et
+ * modification des fiches (photos, tarifs, équipements) en natif :
+ * /pro/chambre-edition (aucune page web ouverte).
  */
 export default function ChambresScreen() {
   const insets = useSafeAreaInsets();
@@ -43,8 +43,8 @@ export default function ChambresScreen() {
       erreur={chambres.isError}
       onReessayer={() => { chambres.refetch(); }}
       droite={
-        <Pressable onPress={() => router.push(hrefWeb("/admin/chambres", "Chambres") as never)} hitSlop={10} accessibilityLabel="Ajouter ou modifier" style={styles.rond}>
-          <Icon name="edit" size={20} />
+        <Pressable onPress={() => router.push("/pro/chambre-edition")} hitSlop={10} accessibilityLabel="Ajouter une chambre" style={styles.rond}>
+          <Icon name="add" size={22} />
         </Pressable>
       }
     >
@@ -63,7 +63,12 @@ export default function ChambresScreen() {
             options={[{ cle: "tous" as const, libelle: "Toutes", nombre: total }, ...ORDRE.map((s) => ({ cle: s, libelle: STATUTS_CHAMBRE[s].libelle, nombre: nb(s) }))]}
           />
         }
-        ListEmptyComponent={<Text style={stylesPro.vide}><Tr>{"Aucune chambre."}</Tr></Text>}
+        ListEmptyComponent={
+          <View style={{ alignItems: "center", gap: 12, paddingTop: 24 }}>
+            <Text style={stylesPro.vide}><Tr>{"Aucune chambre."}</Tr></Text>
+            <Button label="Ajouter une chambre" icon="add" onPress={() => router.push("/pro/chambre-edition")} />
+          </View>
+        }
         renderItem={({ item: c }) => {
           const s = STATUTS_CHAMBRE[c.statut] ?? STATUTS_CHAMBRE.libre;
           return (
@@ -81,6 +86,7 @@ export default function ChambresScreen() {
           chambre={choisie}
           enCours={changer.isPending}
           onClose={() => setChoisie(null)}
+          onModifier={() => { const id = choisie.id; setChoisie(null); apresFermeture(() => router.push({ pathname: "/pro/chambre-edition", params: { id } })); }}
           onStatut={(statut) =>
             changer.mutate(
               { id: choisie.id, statut },
@@ -100,11 +106,13 @@ function FicheChambre({
   chambre,
   enCours,
   onClose,
+  onModifier,
   onStatut,
 }: {
   chambre: Chambre;
   enCours: boolean;
   onClose: () => void;
+  onModifier: () => void;
   onStatut: (s: StatutChambre) => void;
 }) {
   const historique = useHistoriqueChambre(chambre.id);
@@ -116,6 +124,7 @@ function FicheChambre({
       subtitle={`${chambre.type.replace(/_/g, " ")}${chambre.tarif_nuit ? ` · ${fcfa(chambre.tarif_nuit)} / nuit` : ""}`}
       icon="bed"
     >
+      <Button label="Modifier la fiche" icon="edit" variant="secondary" onPress={onModifier} />
       <Text style={stylesPro.section}><Tr>{"Changer le statut"}</Tr></Text>
       <View style={styles.statuts}>
         {ORDRE.map((s) => (
