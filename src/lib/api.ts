@@ -10,9 +10,11 @@ export class ApiError extends Error {
 }
 
 type Options = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  /** En-têtes supplémentaires (ex. X-MissWe-Jeton du relais des votes Miss Wê). */
+  headers?: Record<string, string>;
 };
 
 /**
@@ -20,8 +22,8 @@ type Options = {
  * jeton est envoyé en `Authorization: Bearer` : les routes du web le
  * reconnaissent déjà (lib/api/security.ts getAuthedUser, getSafeUser).
  */
-export async function api<T = unknown>(path: string, { method = "GET", body, signal }: Options = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+export async function api<T = unknown>(path: string, { method = "GET", body, signal, headers: enPlus }: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { ...enPlus, Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   const { data } = await supabase.auth.getSession();

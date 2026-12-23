@@ -21,6 +21,7 @@ import type { BonusSolde } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
+import { TAXI_ACTIF } from "@/lib/fonctionnalites";
 
 type Statut = "disponible" | "utilise";
 type Onglet = "tous" | "disponibles" | "historique";
@@ -79,7 +80,9 @@ function construireCadeaux(bonus: BonusSolde | undefined, utilises: string[], vu
     let action: Cadeau["action"] = { ecran: "/hotels", libelle: "Utiliser mon solde" };
     let service = "CASHBACK";
     if (l.includes("taxi")) {
-      type = "taxi"; action = { ecran: "/taxi", libelle: "Réserver un Taxi VIP" }; service = "TAXI VIP";
+      type = "taxi"; service = "TAXI VIP";
+      // Taxi masqué (TAXI_ACTIF) : le gain reste utilisable comme solde.
+      if (TAXI_ACTIF) action = { ecran: "/taxi", libelle: "Réserver un Taxi VIP" };
     } else if (l.includes("room") || l.includes("resto") || l.includes("repas")) {
       type = "restaurant"; action = { ecran: "/room-service", libelle: "Commander au Room Service" }; service = "RESTO";
     } else if (l.includes("séjour") || l.includes("hôtel") || l.includes("hotel")) {

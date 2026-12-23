@@ -10,7 +10,6 @@ import { Loading, Message } from "@/components/ui/States";
 import { Tr } from "@/components/ui/Tr";
 import { aujourdhui, useChangerStatut, useDonneesHotel, useInfosPro, type ReservationHotel, type StatutReservation } from "@/hooks/pro";
 import { alerte } from "@/lib/alerte";
-import { hrefWeb } from "@/lib/espaces";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts } from "@/theme";
 
@@ -134,7 +133,7 @@ export default function TableauBordHotelScreen() {
 
         <Button label="Toutes les réservations" icon="calendar-month" onPress={() => router.push("/pro/reservations" as never)} />
         <Button label="Tous les modules" icon="apps" variant="secondary" onPress={() => router.push("/pro" as never)} />
-        <Button label="Dashboard complet (statistiques)" icon="insights" variant="secondary" onPress={() => router.push(hrefWeb("/admin/dashboard", "Dashboard") as never)} />
+        <Button label="Dashboard complet (statistiques)" icon="insights" variant="secondary" onPress={() => router.push("/pro/statistiques" as never)} />
       </ScrollView>
     </View>
   );

@@ -13,7 +13,6 @@ type Resa = {
   date_arrivee: string;
   date_depart: string;
   montant_total: number | null;
-  nb_nuits: number | null;
   statut: string;
 };
 
@@ -21,9 +20,11 @@ const JOUR = 86_400_000;
 const jourIso = (d: Date) => d.toISOString().slice(0, 10);
 const debutJour = (d: Date) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
 
-/** Nuits d'une réservation (nb_nuits, sinon écart entre les dates). */
+/**
+ * Nuits d'une réservation : écart entre les dates (la table reservations n'a
+ * pas de colonne nb_nuits, comme le rappelle web/app/admin/facturation).
+ */
 function nuits(r: Resa): number {
-  if (r.nb_nuits && r.nb_nuits > 0) return r.nb_nuits;
   const n = Math.round((Date.parse(r.date_depart) - Date.parse(r.date_arrivee)) / JOUR);
   return n > 0 ? n : 1;
 }
@@ -36,7 +37,7 @@ async function chargerBase(hotelId: string) {
     supabase.from("chambres").select("id,type,tarif_nuit,statut").eq("hotel_id", hotelId),
     supabase
       .from("reservations")
-      .select("chambre_id,date_arrivee,date_depart,montant_total,nb_nuits,statut")
+      .select("chambre_id,date_arrivee,date_depart,montant_total,statut")
       .eq("hotel_id", hotelId)
       .neq("statut", "annulee"),
   ]);

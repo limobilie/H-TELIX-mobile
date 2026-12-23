@@ -79,14 +79,18 @@ export function usePaiements(hotelId: string | null | undefined) {
       const [res, cl] = await Promise.all([
         supabase
           .from("reservations")
-          .select("id,chambre_id,client_id,montant_total,statut,created_at,date_arrivee,date_depart,nb_nuits")
+          .select("id,chambre_id,client_id,montant_total,statut,created_at,date_arrivee,date_depart")
           .eq("hotel_id", hotelId!)
           .order("created_at", { ascending: false }),
         supabase.from("clients").select("id,nom,prenom").eq("hotel_id", hotelId!),
       ]);
       if (res.error) throw new Error("Impossible de charger les paiements.");
       return {
-        reservations: (res.data ?? []) as Paiement[],
+        // Pas de colonne nb_nuits en base : nuits calculées depuis les dates.
+        reservations: ((res.data ?? []) as Omit<Paiement, "nb_nuits">[]).map((r) => {
+          const n = Math.round((Date.parse(r.date_depart.slice(0, 10)) - Date.parse(r.date_arrivee.slice(0, 10))) / 86_400_000);
+          return { ...r, nb_nuits: n > 0 ? n : null };
+        }),
         clients: (cl.data ?? []) as { id: string; nom: string; prenom: string }[],
       };
     },

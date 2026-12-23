@@ -3,8 +3,10 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { iconeMaterial } from "@/components/hotels/BadgeEtablissement";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Loading, Message } from "@/components/ui/States";
+import { useClocheHotel, type ElementCloche } from "@/hooks/cloche-hotel";
 import { useNotifications } from "@/hooks/queries";
 import { api, ApiError } from "@/lib/api";
 import { dateCourte } from "@/lib/format";
@@ -24,12 +26,24 @@ function icone(type: string): IconName {
   return "notifications";
 }
 
-/** Notifications du voyageur (/api/client/notifications), marquées lues à l'ouverture. */
+/**
+ * Notifications du compte (/api/client/notifications), marquées lues à
+ * l'ouverture. Compte hôtel : l'activité de l'établissement (réservations,
+ * arrivées, départs, tickets, room service, abonnés, avis) est regroupée dans
+ * la même liste, par date (/api/hotel/cloche, comme le web).
+ */
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const { data, isLoading, isError, refetch, isRefetching } = useNotifications();
+  const cloche = useClocheHotel();
+  const seuilHotel = cloche.luJusquau ? new Date(cloche.luJusquau).getTime() : 0;
+  const entrees: Entree[] = [
+    ...(data?.notifications ?? []).map((n) => ({ kind: "client" as const, n, date: n.created_at })),
+    ...cloche.elements.map((el) => ({ kind: "hotel" as const, el, date: el.date, nonLu: new Date(el.date).getTime() > seuilHotel })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const { nonLues: nonLuesHotel, toutLire: lireHotel } = cloche;
 
   // Comme le centre de notifications web : tout est marqué lu à la consultation.
   useFocusEffect(
@@ -40,26 +54,54 @@ export default function NotificationsScreen() {
         .catch(() => {});
     }, [session, data?.unreadCount, queryClient]),
   );
+  // La consultation marque aussi lue l'activité de l'hôtel (date « lu jusqu'au » côté serveur).
+  useFocusEffect(
+    useCallback(() => {
+      if (nonLuesHotel > 0) lireHotel();
+    }, [nonLuesHotel, lireHotel]),
+  );
 
   if (!session) {
     return (
       <Message icon="notifications" title="Notifications" text="Connectez-vous pour suivre vos réservations." actionLabel="Se connecter" onAction={() => router.push("/connexion")} />
     );
   }
-  if (isLoading) return <Loading />;
+  if (isLoading || cloche.chargement) return <Loading />;
   if (isError) return <Message icon="wifi-off" title="Notifications indisponibles" actionLabel="Réessayer" onAction={() => refetch()} />;
 
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
-      data={data?.notifications ?? []}
-      keyExtractor={(n) => n.id}
+      data={entrees}
+      keyExtractor={(e) => (e.kind === "hotel" ? e.el.id : e.n.id)}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24, paddingHorizontal: 16, gap: 10, flexGrow: 1 }}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.white} />}
+      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); if (cloche.estHotel) cloche.actualiser(); }} tintColor={colors.white} />}
       ListHeaderComponent={<Text style={styles.title}><Tr>{"Notifications"}</Tr></Text>}
       ListEmptyComponent={<Text style={styles.empty}><Tr>{"Aucune notification pour le moment."}</Tr></Text>}
-      renderItem={({ item }) => <Ligne n={item} />}
+      renderItem={({ item }) => (item.kind === "hotel" ? <LigneHotel el={item.el} nonLu={item.nonLu} /> : <Ligne n={item.n} />)}
     />
+  );
+}
+
+type Entree = { kind: "client"; n: ClientNotification; date: string } | { kind: "hotel"; el: ElementCloche; date: string; nonLu: boolean };
+
+/** Activité de l'établissement (compte hôtel) : ouvre l'écran natif concerné. */
+function LigneHotel({ el, nonLu }: { el: ElementCloche; nonLu: boolean }) {
+  const { Tauto } = useT();
+  const couleur = el.couleur === "#FFFFFF" ? colors.otelixRed : el.couleur;
+  return (
+    <Pressable disabled={!el.ecranMobile} onPress={() => el.ecranMobile && router.push(el.ecranMobile as never)} style={[styles.item, nonLu && styles.itemNonLu]}>
+      <View style={[styles.icon, { backgroundColor: `${couleur}22` }]}>
+        <Icon name={iconeMaterial(el.icone, "notifications")} size={20} color={couleur} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.etiquette, { color: couleur }]}><Tr>{"Mon établissement"}</Tr></Text>
+        <Text style={styles.itemTitle}>{Tauto(el.titre)}</Text>
+        <Text style={styles.itemText}>{el.texte}</Text>
+        <Text style={styles.date}>{dateCourte(el.date)}</Text>
+      </View>
+      {nonLu ? <View style={styles.dot} /> : null}
+    </Pressable>
   );
 }
 
@@ -166,6 +208,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.white08 },
   itemNonLu: { borderColor: "rgba(229,0,10,0.4)" },
   icon: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(229,0,10,0.12)", alignItems: "center", justifyContent: "center" },
+  etiquette: { fontFamily: fonts.interBold, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.6 },
   itemTitle: { color: colors.white, fontFamily: fonts.interSemiBold, fontSize: 14 },
   itemText: { color: colors.white70, fontFamily: fonts.inter, fontSize: 13, lineHeight: 18 },
   date: { color: colors.white50, fontFamily: fonts.inter, fontSize: 11, marginTop: 2 },

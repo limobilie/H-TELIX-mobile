@@ -93,7 +93,6 @@ export function ecranPourCheminSite(chemin: string | null | undefined): string |
     "/a-propos": "/presentation/a-propos",
     "/pour-les-hoteliers": "/presentation/pour-les-hoteliers",
     "/pour-les-hoteliers/prestige": "/presentation/prestige",
-    "/leonie": "/leonie",
     "/cadeaux": "/cadeaux",
     "/client/depenses": "/depenses",
     "/client/check-in": "/sejour",

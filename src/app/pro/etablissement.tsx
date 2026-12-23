@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -92,7 +92,8 @@ export default function EtablissementScreen() {
   const { chargement, hotelId } = useHotelPro();
   const fiche = useFicheHotel(hotelId);
   const enregistrer = useEnregistrerFiche(hotelId);
-  const [onglet, setOnglet] = useState<Onglet>("identite");
+  const params = useLocalSearchParams<{ onglet?: string }>();
+  const [onglet, setOnglet] = useState<Onglet>(params.onglet === "avis" ? "avis" : "identite");
   const [brouillon, setBrouillon] = useState<FicheHotel | null>(null);
   const [modifie, setModifie] = useState(false);
 

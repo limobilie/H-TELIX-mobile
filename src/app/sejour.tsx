@@ -12,6 +12,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
+import { TAXI_ACTIF } from "@/lib/fonctionnalites";
 
 /** GET /api/client/stay-pass (web/app/api/client/stay-pass). */
 interface StayPass {
@@ -176,7 +177,7 @@ export default function SejourScreen() {
 
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Raccourci icon="room-service" label="Room service" onPress={() => router.push("/room-service")} />
-          <Raccourci icon="local-taxi" label="Taxi" onPress={() => router.push("/taxi")} />
+          {TAXI_ACTIF ? <Raccourci icon="local-taxi" label="Taxi" onPress={() => router.push("/taxi")} /> : null}
           {s.hotelTelephone ? <Raccourci icon="call" label="Appeler" onPress={() => Linking.openURL(`tel:${s.hotelTelephone!.replace(/\s/g, "")}`)} /> : null}
         </View>
         <Button label="Voir l’établissement" variant="ghost" onPress={() => router.push(`/hotels/${s.hotelId}`)} />

@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ProfilHotel } from "@/components/hotels/ProfilHotel";
 import { EcranCompte } from "@/components/profil/EcranCompte";
 import { ProfilVoyageur } from "@/components/profil/ProfilVoyageur";
 import { BoutonCadre } from "@/components/ui/BoutonCadre";
-import { Message } from "@/components/ui/States";
+import { Loading, Message } from "@/components/ui/States";
+import { useInfosPro } from "@/hooks/pro";
 import { useAuth } from "@/providers/AuthProvider";
 import { colors, TAB_BAR_HEIGHT } from "@/theme";
 
@@ -19,6 +21,7 @@ const ROLES_SANS_PROFIL_VOYAGEUR = ["hotel_admin", "hotel_staff", "comptable", "
 export default function ProfilScreen() {
   const insets = useSafeAreaInsets();
   const { session, userId, role } = useAuth();
+  const infos = useInfosPro();
 
   if (!session || !userId) {
     return (
@@ -35,6 +38,12 @@ export default function ProfilScreen() {
         </View>
       </View>
     );
+  }
+  // Hôtel : sa fiche publique en vue propriétaire, comme « Mon profil » du site
+  // (FeedBottomNav → /hotels/{hotelId}) ; le menu du compte est derrière ☰.
+  if (role === "hotel_admin" || role === "hotel_staff") {
+    if (infos.isLoading) return <Loading />;
+    if (infos.data?.hotelId) return <ProfilHotel id={infos.data.hotelId} dansOnglet />;
   }
   if (role && ROLES_SANS_PROFIL_VOYAGEUR.includes(role)) return <EcranCompte />;
   return <ProfilVoyageur idOuPseudo={userId} dansOnglet />;

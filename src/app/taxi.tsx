@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { colors, fonts } from "@/theme";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
+import { TAXI_ACTIF } from "@/lib/fonctionnalites";
 
 type Vehicule = "berline" | "suv" | "van";
 
@@ -50,7 +51,12 @@ const STATUTS: Record<string, string> = {
 const prixClient = (base: number) => base + Math.round(base * 0.05);
 
 /** Taxi / chauffeur privé — port de web/app/client/taxi (POST /api/client/taxi). */
-export default function TaxiScreen() {
+/** Taxi masqué pour le moment (TAXI_ACTIF) : un lien direct renvoie au compte. */
+export default function TaxiRoute() {
+  return TAXI_ACTIF ? <TaxiScreen /> : <Redirect href="/compte" />;
+}
+
+function TaxiScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { data: profil } = useClientProfile();

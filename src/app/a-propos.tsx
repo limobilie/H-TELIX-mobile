@@ -30,15 +30,11 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
       { icon: "article", titre: "Mentions légales", chemin: "/mentions-legales", ecran: { pathname: "/legal/[page]", params: { page: "mentions-legales" } } },
     ],
   },
-  {
-    titre: "Crédits",
-    liens: [{ icon: "favorite-border", titre: "Conçue et développée par Léonie", chemin: "/leonie", ecran: "/leonie" }],
-  },
 ];
 
 /**
  * À propos — accessible sans compte (profil, connexion) : présentation
- * d'OTELIX, offre aux hôteliers, pages légales et crédits, tous en écrans
+ * d'OTELIX, offre aux hôteliers et pages légales, tous en écrans
  * natifs, plus la version de l'appli.
  */
 export default function AProposScreen() {

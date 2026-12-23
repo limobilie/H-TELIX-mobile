@@ -29,6 +29,7 @@ import type { ClientProfile } from "@/lib/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
+import { TAXI_ACTIF } from "@/lib/fonctionnalites";
 
 /** Modes de voyage du web (components/client/EditProfileModal TRAVEL_MODES). */
 const MODES: { id: string; label: string; detail: string; icon: IconName }[] = [
@@ -148,7 +149,7 @@ export default function CompteScreen() {
           <Ligne icon="key" titre="Pass séjour" onPress={() => router.push("/sejour")} />
           <Ligne icon="menu-book" titre="Ouvrir mon carnet de voyage" onPress={() => router.push("/carnet")} />
           <Ligne icon="room-service" titre="Room service" onPress={() => router.push("/room-service")} />
-          <Ligne icon="local-taxi" titre="Réserver un taxi" onPress={() => router.push("/taxi")} />
+          {TAXI_ACTIF ? <Ligne icon="local-taxi" titre="Réserver un taxi" onPress={() => router.push("/taxi")} /> : null}
           <Ligne icon="sensors" titre="Lives" onPress={() => router.push("/lives")} />
           <Ligne icon="qr-code-scanner" titre="Scanner un QR code de l’hôtel" onPress={() => router.push("/scanner")} dernier />
         </Groupe>
@@ -188,7 +189,7 @@ export default function CompteScreen() {
         <Groupe titre="Informations légales">
           <Ligne icon="gavel" titre="Conditions générales d'utilisation" onPress={() => router.push({ pathname: "/legal/[page]", params: { page: "contrat-client" } })} />
           <Ligne icon="privacy-tip" titre="Politique de confidentialité" onPress={() => router.push({ pathname: "/legal/[page]", params: { page: "confidentialite" } })} />
-          <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, crédits, version de l'appli" onPress={() => router.push("/a-propos")} dernier />
+          <Ligne icon="info-outline" titre="À propos d'OTELIX" detail="Hôteliers, informations légales, version de l'appli" onPress={() => router.push("/a-propos")} dernier />
         </Groupe>
 
         {/* 3. Connexion : changer de compte, se déconnecter, version */}

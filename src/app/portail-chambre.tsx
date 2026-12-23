@@ -18,6 +18,7 @@ import { fcfa } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useT } from "@/providers/LangProvider";
 import { colors, fonts } from "@/theme";
+import { TAXI_ACTIF } from "@/lib/fonctionnalites";
 
 /** Mêmes lectures que web/app/room-service/[hotelId]/[numeroChambre] (clé anon, RLS). */
 interface Hotel { nom: string; adresse: string | null; telephone: string | null; email: string | null; ville: string | null; features: string[] | null }
@@ -163,7 +164,7 @@ export default function PortailChambreScreen() {
   }
 
   const features = p.hotel?.features ?? [];
-  const tuiles = TUILES.filter((t) => !t.requiert || features.includes(t.requiert));
+  const tuiles = TUILES.filter((t) => (t.id !== "taxi" || TAXI_ACTIF) && (!t.requiert || features.includes(t.requiert)));
 
   return (
     <View style={styles.page}>

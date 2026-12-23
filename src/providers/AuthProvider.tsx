@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { AppState } from "react-native";
 import { api } from "@/lib/api";
 import { ouvrirCompteMemorise, retirerCompte } from "@/lib/comptesMemorises";
 import { activerPush, desactiverPush } from "@/lib/push";
@@ -63,6 +64,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((r) => { if (actif && r?.role) setRole(r.role); })
       .catch(() => {});
     return () => { actif = false; };
+  }, [session?.user?.id]);
+
+  // Activité du compte (« Message de rappel » côté superadmin) : signalée au
+  // lancement et à chaque retour au premier plan, au plus toutes les 10 min.
+  // Une session reste ouverte des semaines : sans ça, un utilisateur quotidien
+  // qui ne retape jamais son mot de passe paraîtrait inactif.
+  const derniereActivite = useRef(0);
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    const signaler = () => {
+      if (Date.now() - derniereActivite.current < 10 * 60_000) return;
+      derniereActivite.current = Date.now();
+      api("/api/activite", { method: "POST" }).catch(() => { derniereActivite.current = 0; });
+    };
+    derniereActivite.current = 0;
+    signaler();
+    const abonnement = AppState.addEventListener("change", (etat) => { if (etat === "active") signaler(); });
+    return () => abonnement.remove();
   }, [session?.user?.id]);
 
   // Notifications push : appareil (ré)enregistré pour ce compte si

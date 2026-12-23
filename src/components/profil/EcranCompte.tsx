@@ -15,6 +15,7 @@ import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
 import { accueilPro } from "@/lib/espaces";
+import { TAXI_ACTIF } from "@/lib/fonctionnalites";
 
 // Rôles qui ont un espace professionnel (écran /pro, voir lib/espaces.ts).
 const ROLES_PRO = ["hotel_admin", "hotel_staff", "superadmin", "super_admin", "comptable", "commercial", "responsable_commercial", "partenaire"];
@@ -136,7 +137,7 @@ export function EcranCompte() {
         <Text style={styles.sectionTitle}><Tr>{"Mon séjour"}</Tr></Text>
         <BoutonCadre label="Pass séjour" icon="key" onPress={() => router.push("/sejour")} />
         <BoutonCadre label="Room service" icon="room-service" onPress={() => router.push("/room-service")} />
-        <BoutonCadre label="Réserver un taxi" icon="local-taxi" onPress={() => router.push("/taxi")} />
+        {TAXI_ACTIF ? <BoutonCadre label="Réserver un taxi" icon="local-taxi" onPress={() => router.push("/taxi")} /> : null}
         <BoutonCadre label="Lives" icon="sensors" onPress={() => router.push("/lives")} />
         <Button label="Scanner un QR code de l’hôtel" icon="qr-code-scanner" onPress={() => router.push("/scanner")} />
       </View>
