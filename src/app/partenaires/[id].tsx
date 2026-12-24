@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -38,6 +39,7 @@ const urlImage = (u: string | null) => (u ? (u.startsWith("/") ? `${API_URL}${u}
  * logo, description, lien du site, abonnement et vidéos publiées.
  */
 export default function PartenaireScreen() {
+  const { T } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -88,7 +90,7 @@ export default function PartenaireScreen() {
           <Pressable
             onPress={() => Share.share({ message: `Découvrez ${p.nom} sur OTELIX\n${API_URL}/partenaires/${p.id}` }).catch(() => {})}
             style={styles.round}
-            accessibilityLabel="Partager"
+            accessibilityLabel={T("Partager")}
           >
             <Icon name="reply" size={20} style={{ transform: [{ scaleX: -1 }] }} />
           </Pressable>

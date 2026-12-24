@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +15,7 @@ export function VideoPlayerModal({ uri, caption, onClose }: { uri: string | null
 }
 
 function Lecteur({ uri, caption, onClose }: { uri: string; caption?: string | null; onClose: () => void }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
@@ -22,7 +24,7 @@ function Lecteur({ uri, caption, onClose }: { uri: string; caption?: string | nu
   return (
     <View style={styles.fond}>
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls />
-      <Pressable onPress={onClose} accessibilityLabel="Fermer" hitSlop={10} style={[styles.fermer, { top: insets.top + 10 }]}>
+      <Pressable onPress={onClose} accessibilityLabel={T("Fermer")} hitSlop={10} style={[styles.fermer, { top: insets.top + 10 }]}>
         <Icon name="close" size={24} />
       </Pressable>
       {caption ? (

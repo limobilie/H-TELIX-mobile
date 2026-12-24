@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api";
 import { mfaRequis } from "@/hooks/superadmin";
 import { colors, fonts } from "@/theme";
 import { DoubleAuthentification } from "./DoubleAuthentification";
+import { BoutonMenuSuperadmin } from "./MenuSuperadmin";
 
 /** Couleurs des données du superadmin web (palette validée : rouge, bleu, émeraude, violet). */
 export const COULEURS_SA = {
@@ -297,7 +298,8 @@ export function EcranSuperadmin({
 
   return (
     <View style={styles.root}>
-      <ScreenHeader title={titre} right={droite} />
+      {/* Menu ☰ de tous les éléments du superadmin, sur chaque écran. */}
+      <ScreenHeader title={titre} right={<View style={styles.droite}>{droite}<BoutonMenuSuperadmin /></View>} />
       {chargement ? (
         <Loading />
       ) : mfa ? (
@@ -322,11 +324,11 @@ export function EcranSuperadmin({
 }
 
 /** Carte titrée (ChartCard du web). */
-export function CarteSA({ titre, action, children }: { titre: string; action?: ReactNode; children: ReactNode }) {
+export function CarteSA({ titre, action, compact = false, children }: { titre: string; action?: ReactNode; compact?: boolean; children: ReactNode }) {
   return (
-    <View style={styles.carte}>
+    <View style={[styles.carte, compact && styles.carteCompacte]}>
       <View style={styles.carteEntete}>
-        <Text style={styles.carteTitre}><Tr>{titre}</Tr></Text>
+        <Text style={[styles.carteTitre, compact && { fontSize: 14 }]}><Tr>{titre}</Tr></Text>
         {action}
       </View>
       {children}
@@ -431,6 +433,8 @@ export const stylesSA = StyleSheet.create({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   carte: { borderRadius: 20, padding: 16, backgroundColor: "rgba(16,18,26,0.85)", borderWidth: 1, borderColor: colors.white10, gap: 14 },
+  droite: { flexDirection: "row", alignItems: "center", gap: 8 },
+  carteCompacte: { borderRadius: 16, padding: 12, gap: 10 },
   carteEntete: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   carteTitre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 16, flexShrink: 1 },
   acces: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: "rgba(16,18,26,0.85)", borderWidth: 1, borderColor: colors.white10 },

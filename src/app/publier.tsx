@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -50,6 +51,7 @@ const CATEGORIES: { id: string; label: string; icon: IconName; tag: string }[] =
  * (/api/feed/upload-url), puis /api/feed/publish.
  */
 export default function PublierScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const queryClient = useQueryClient();
@@ -169,7 +171,7 @@ export default function PublierScreen() {
           {video ? (
             <View>
               <Apercu uri={video.uri} />
-              <Pressable onPress={() => setVideo(null)} style={styles.retirer} accessibilityLabel="Changer de vidéo">
+              <Pressable onPress={() => setVideo(null)} style={styles.retirer} accessibilityLabel={T("Changer de vidéo")}>
                 <Icon name="close" size={20} />
               </Pressable>
               {video.duree > DUREE_MAX ? <Text style={styles.note}><Tr>Seules les 20 premières secondes seront diffusées.</Tr></Text> : null}
@@ -182,13 +184,13 @@ export default function PublierScreen() {
           )}
           <Text style={styles.note}><Tr>20 secondes maximum · 50 Mo maximum</Tr></Text>
 
-          <TextInput value={titre} onChangeText={setTitre} maxLength={80} placeholder="Titre (facultatif)" placeholderTextColor={colors.white50} style={styles.input} />
+          <TextInput value={titre} onChangeText={setTitre} maxLength={80} placeholder={T("Titre (facultatif)")} placeholderTextColor={colors.white50} style={styles.input} />
           <TextInput
             value={legende}
             onChangeText={setLegende}
             maxLength={240}
             multiline
-            placeholder="Décrivez votre moment…"
+            placeholder={T("Décrivez votre moment…")}
             placeholderTextColor={colors.white50}
             style={[styles.input, { minHeight: 90, textAlignVertical: "top", paddingTop: 12 }]}
           />

@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, fonts } from "@/theme";
@@ -20,6 +21,7 @@ export function LiveChat({
   bottom: number;
   invitation?: React.ReactNode;
 }) {
+  const { T } = useT();
   const [texte, setTexte] = useState("");
   const envoyer = async () => {
     const t = texte.trim();
@@ -50,17 +52,17 @@ export function LiveChat({
             value={texte}
             onChangeText={setTexte}
             maxLength={MAX_TEXTE}
-            placeholder="Commenter…"
+            placeholder={T("Commenter…")}
             placeholderTextColor={colors.white60}
             onSubmitEditing={envoyer}
             returnKeyType="send"
             style={styles.input}
           />
-          <Pressable onPress={envoyer} accessibilityLabel="Envoyer" style={styles.btn}>
+          <Pressable onPress={envoyer} accessibilityLabel={T("Envoyer")} style={styles.btn}>
             <Icon name="send" size={20} />
           </Pressable>
           {onAimer ? (
-            <Pressable onPress={onAimer} accessibilityLabel="Aimer le live" style={[styles.btn, { backgroundColor: colors.likeRed }]}>
+            <Pressable onPress={onAimer} accessibilityLabel={T("Aimer le live")} style={[styles.btn, { backgroundColor: colors.likeRed }]}>
               <Icon name="favorite" size={20} />
             </Pressable>
           ) : null}

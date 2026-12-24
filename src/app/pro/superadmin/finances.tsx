@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +18,7 @@ type Onglet = "transactions" | "audit";
  * transactions avec splits et journal d'audit.
  */
 export default function SuperadminFinances() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const q = useFinancesSA();
   const [onglet, setOnglet] = useState<Onglet>("transactions");
@@ -75,7 +77,7 @@ export default function SuperadminFinances() {
                   <Text style={styles.ref}>{tx.transaction_ref}</Text>
                   <View style={styles.statut}><Text style={styles.statutTexte}>{tx.statut_reversement}</Text></View>
                 </View>
-                <Text style={styles.nom}>{tx.hotel?.nom || "Établissement"}</Text>
+                <Text style={styles.nom}>{tx.hotel?.nom || T("Établissement")}</Text>
                 <Ligne libelle="Base Fournisseur" valeur={fcfa(tx.montant_initial_total ?? 0)} />
                 <Ligne libelle="Commission (5%)" valeur={`+${fcfa(tx.commission_otelix_5pct ?? 0)}`} couleur={OR} />
                 <Ligne libelle="Total Payé Client" valeur={fcfa(tx.montant_final_paye ?? 0)} couleur="#34d399" />

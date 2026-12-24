@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
@@ -57,6 +58,7 @@ export default function TaxiRoute() {
 }
 
 function TaxiScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { data: profil } = useClientProfile();
@@ -136,7 +138,7 @@ function TaxiScreen() {
       <View style={styles.onglets}>
         {(["reserver", "courses"] as const).map((o) => (
           <Pressable key={o} onPress={() => setOnglet(o)} style={[styles.onglet, onglet === o && styles.ongletActif]}>
-            <Text style={[styles.ongletTxt, onglet === o && { color: colors.white }]}>{o === "reserver" ? "Réserver" : "Mes courses"}</Text>
+            <Text style={[styles.ongletTxt, onglet === o && { color: colors.white }]}>{o === "reserver" ? T("Réserver") : T("Mes courses")}</Text>
           </Pressable>
         ))}
       </View>
@@ -168,7 +170,7 @@ function TaxiScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
             <Champ icon="trip-origin" placeholder="Lieu de départ" value={depart} onChange={setDepart} />
-            <Pressable onPress={() => { setDepart(destination); setDestination(depart); }} style={styles.swap} accessibilityLabel="Inverser départ et destination">
+            <Pressable onPress={() => { setDepart(destination); setDestination(depart); }} style={styles.swap} accessibilityLabel={T("Inverser départ et destination")}>
               <Icon name="swap-vert" size={20} color={colors.white70} />
             </Pressable>
             <Champ icon="place" placeholder="Destination" value={destination} onChange={setDestination} />

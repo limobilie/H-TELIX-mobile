@@ -1,6 +1,7 @@
 import { API_URL } from "./config";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { langueActive } from "./i18n";
 import { supabase } from "./supabase";
 
 export class ApiError extends Error {
@@ -69,7 +70,8 @@ export async function apiPartagerFichier(
   path: string,
   o: { method?: "GET" | "POST"; body?: unknown; nomFichier: string; mime: string; extension: string; uti?: string },
 ): Promise<void> {
-  const headers: Record<string, string> = { Accept: o.mime };
+  // Langue de l'appli : les PDF (reçus, exports) sont produits dans cette langue.
+  const headers: Record<string, string> = { Accept: o.mime, "X-Otelix-Lang": langueActive() };
   if (o.body !== undefined) headers["Content-Type"] = "application/json";
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

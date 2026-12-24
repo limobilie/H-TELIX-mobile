@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -42,6 +43,7 @@ function libelleMois(periode: string): string {
  * fois par palmarès sur l'appareil, et seulement si l'équipe OTELIX l'a activé.
  */
 export function PalmaresPopup() {
+  const { T } = useT();
   const [palmares, setPalmares] = useState<Palmares | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -79,7 +81,7 @@ export function PalmaresPopup() {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
       <Pressable style={styles.fond} onPress={() => setVisible(false)}>
         <Pressable style={styles.carte} onPress={() => {}}>
-          <Pressable onPress={() => setVisible(false)} style={styles.fermer} hitSlop={8} accessibilityLabel="Fermer">
+          <Pressable onPress={() => setVisible(false)} style={styles.fermer} hitSlop={8} accessibilityLabel={T("Fermer")}>
             <Icon name="close" size={18} color={colors.white50} />
           </Pressable>
 

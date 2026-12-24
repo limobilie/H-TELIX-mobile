@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -33,6 +34,7 @@ export function ReservationCarte({
   enCours: boolean;
   onStatut: (statut: StatutReservation) => void;
 }) {
+  const { T } = useT();
   const s = STATUTS_RESA[r.statut] ?? { libelle: r.statut, couleur: colors.white50 };
   const nom = client ? `${client.prenom ?? ""} ${client.nom ?? ""}`.trim() : "Client";
 
@@ -51,14 +53,14 @@ export function ReservationCarte({
         </View>
       </View>
       <Text style={styles.detail}>
-        {chambre ? `Ch. ${chambre.numero} · ${chambre.type}` : "Chambre"} · {dureeAffichee(r)}
+        {chambre ? `${T("Ch.")} ${chambre.numero} · ${chambre.type}` : T("Chambre")} · {dureeAffichee(r)}
       </Text>
       <Text style={styles.detail}>
         {dateCourte(r.date_arrivee)}{r.heure_arrivee ? ` ${r.heure_arrivee.slice(0, 5)}` : ""} → {dateCourte(r.date_depart)}
       </Text>
       <View style={styles.ligne}>
         <Text style={styles.montant}>{fcfa(r.montant_total)}</Text>
-        <Text style={styles.ref}>#{r.id.slice(0, 8).toUpperCase()}{r.statut_paiement === "paye" ? " · Payé" : ""}</Text>
+        <Text style={styles.ref}>#{r.id.slice(0, 8).toUpperCase()}{r.statut_paiement === "paye" ? T(" · Payé") : ""}</Text>
       </View>
 
       {client?.telephone ? (

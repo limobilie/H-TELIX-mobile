@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -93,6 +94,7 @@ export default function DossierArriveeScreen() {
 }
 
 function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Dossier; reservationId: string; token?: string; paddingBas: number; onEnvoye: () => void }) {
+  const { T } = useT();
   const c = d.client;
   const pref = c?.preferences ?? {};
   const [nom, setNom] = useState(c?.nom ?? "");
@@ -184,7 +186,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
           <Icon name="check-circle" size={60} color={colors.success} />
           <Text style={styles.succesTitre}><Tr>{"Dossier envoyé"}</Tr></Text>
           <Text style={styles.texte}>
-            {d.hotel?.nom ?? "L’établissement"} <Tr>va vérifier vos informations. Vous serez prévenu dès que votre arrivée est validée.</Tr>
+            {d.hotel?.nom ?? T("L’établissement")} <Tr>va vérifier vos informations. Vous serez prévenu dès que votre arrivée est validée.</Tr>
           </Text>
           <Button label="Retour à mon séjour" onPress={() => router.back()} style={{ alignSelf: "stretch" }} />
         </View>
@@ -201,7 +203,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
             {d.hotel?.logo_url ? <Image source={{ uri: d.hotel.logo_url }} style={StyleSheet.absoluteFill} contentFit="contain" /> : <Icon name="hotel" size={22} color={colors.white50} />}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.recapNom}>{d.hotel?.nom ?? "Établissement"}</Text>
+            <Text style={styles.recapNom}>{d.hotel?.nom ?? T("Établissement")}</Text>
             <Text style={styles.muted}>
               {dateCourte(d.reservation.date_arrivee)} → {dateCourte(d.reservation.date_depart)}
               {d.chambre ? ` · ${capitaliser(d.chambre.type.replace(/[-_]/g, " "))}` : ""}
@@ -230,7 +232,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
 
         <View style={styles.photos}>
           {(["recto", "verso"] as const).map((face) => (
-            <Pressable key={face} onPress={() => choisirSource(face)} disabled={envoiPhoto !== null} style={styles.photo} accessibilityLabel={`Photo ${face}`}>
+            <Pressable key={face} onPress={() => choisirSource(face)} disabled={envoiPhoto !== null} style={styles.photo} accessibilityLabel={`${T("Photo")} ${face}`}>
               {photos[face] ? <Image source={{ uri: photos[face]! }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
               <View style={[styles.photoVoile, photos[face] && { backgroundColor: "rgba(0,0,0,0.35)" }]}>
                 {envoiPhoto === face ? (
@@ -238,7 +240,7 @@ function Formulaire({ d, reservationId, token, paddingBas, onEnvoye }: { d: Doss
                 ) : (
                   <>
                     <Icon name={photos[face] ? "check-circle" : "add-a-photo"} size={26} color={photos[face] ? colors.success : colors.white70} />
-                    <Text style={styles.photoTexte}>{face === "recto" ? "Recto" : "Verso"}{face === "verso" ? " (facultatif)" : ""}</Text>
+                    <Text style={styles.photoTexte}>{face === "recto" ? T("Recto") : T("Verso")}{face === "verso" ? T(" (facultatif)") : ""}</Text>
                   </>
                 )}
               </View>

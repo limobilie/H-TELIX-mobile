@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -21,6 +22,7 @@ import { Tr } from "@/components/ui/Tr";
  * n'est pas OTELIX est seulement affiché, jamais ouvert d'office.
  */
 export default function ScannerScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [permission, demander] = useCameraPermissions();
   const [actif, setActif] = useState(true);
@@ -112,7 +114,7 @@ export default function ScannerScreen() {
           onPress={() => setTorche((t) => !t)}
           style={[styles.torche, torche && styles.torcheOn]}
           accessibilityRole="button"
-          accessibilityLabel={torche ? "Éteindre la lampe" : "Allumer la lampe"}
+          accessibilityLabel={torche ? T("Éteindre la lampe") : T("Allumer la lampe")}
         >
           <Icon name={torche ? "flashlight-off" : "flashlight-on"} size={24} color={torche ? colors.black : colors.white} />
         </Pressable>

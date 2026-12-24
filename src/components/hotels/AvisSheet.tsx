@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -97,10 +98,11 @@ export function AvisSheet({
 }
 
 function Etoiles({ valeur, onChange, taille }: { valeur: number; onChange: (v: number) => void; taille: number }) {
+  const { T } = useT();
   return (
     <View style={{ flexDirection: "row", gap: 4 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Pressable key={n} onPress={() => onChange(n)} hitSlop={4} accessibilityLabel={`${n} étoile${n > 1 ? "s" : ""}`}>
+        <Pressable key={n} onPress={() => onChange(n)} hitSlop={4} accessibilityLabel={T(n > 1 ? "{n} étoiles" : "{n} étoile", { n })}>
           <Icon name={n <= valeur ? "star" : "star-border"} size={taille} color={n <= valeur ? colors.amber : colors.white50} />
         </Pressable>
       ))}

@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -60,6 +61,7 @@ type Resultat = IssuePaiement;
  *  3. Jèko renvoie vers otelix://paiement (via /api/jeko/retour-app).
  */
 export default function ReservationScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ hotel: string; room?: string; checkin?: string; checkout?: string }>();
   const { session } = useAuth();
@@ -323,7 +325,7 @@ export default function ReservationScreen() {
                       {c.type.replace(/_/g, " ")}
                     </Text>
                     <Text style={styles.muted} numberOfLines={1}>
-                      N° {c.numero}{c.capacite ? ` · ${c.capacite} pers.` : ""}
+                      N° {c.numero}{c.capacite ? ` · ${c.capacite} ${T("pers.")}` : ""}
                     </Text>
                     {c.tarif_nuit ? <Text style={styles.roomPrix}>{fcfa(c.tarif_nuit)} <Tr>/ nuit</Tr></Text> : null}
                     {c.tarif_heure ? <Text style={styles.roomPrixSec}>{fcfa(c.tarif_heure)} <Tr>/ heure</Tr></Text> : null}
@@ -371,15 +373,15 @@ export default function ReservationScreen() {
                 <>
                   <Icon name="check-circle" size={16} color={colors.success} />
                   <Text style={[styles.muted, { color: colors.success }]}>
-                    {panier ? "Toutes les chambres sont disponibles" : "Disponible"}
-                    {mode === "nuitee" ? ` · ${nuits} nuit${nuits > 1 ? "s" : ""}` : ""}
+                    {panier ? T("Toutes les chambres sont disponibles") : T("Disponible")}
+                    {mode === "nuitee" ? ` · ${T(nuits > 1 ? "{n} nuits" : "{n} nuit", { n: nuits })}` : ""}
                   </Text>
                 </>
               ) : disponible === false ? (
                 <>
                   <Icon name="error-outline" size={16} color={colors.otelixRed} />
                   <Text style={[styles.muted, { color: colors.otelixRed }]}>
-                    {panier ? "Une des chambres est déjà réservée sur ces dates" : "Déjà réservée sur ce créneau"}
+                    {panier ? T("Une des chambres est déjà réservée sur ces dates") : T("Déjà réservée sur ce créneau")}
                   </Text>
                 </>
               ) : null}
@@ -408,7 +410,7 @@ export default function ReservationScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.pointsTitre}><Tr>{"Utiliser mes points OTELIX Bonus"}</Tr></Text>
                 <Text style={styles.muted}>
-                  <Tr>Solde :</Tr> {nombre(solde)} <Tr>pts · 1 pt = 0,5 FCFA</Tr>{points > 0 ? ` · ${nombre(points)} pts utilisés` : ""}
+                  <Tr>Solde :</Tr> {nombre(solde)} <Tr>pts · 1 pt = 0,5 FCFA</Tr>{points > 0 ? ` · ${T("{n} pts utilisés", { n: nombre(points) })}` : ""}
                 </Text>
               </View>
               <View style={[styles.check, utiliserPoints && styles.checkOn]}>{utiliserPoints ? <Icon name="check" size={16} /> : null}</View>
@@ -495,14 +497,15 @@ function Section({ titre, children }: { titre: string; children: React.ReactNode
 }
 
 function Stepper({ label, valeur, onMoins, onPlus }: { label: string; valeur: string; onMoins: () => void; onPlus: () => void }) {
+  const { T } = useT();
   return (
     <View style={styles.stepper}>
       <Text style={styles.stepperLabel}><Tr>{label}</Tr></Text>
-      <Pressable onPress={onMoins} style={styles.stepBtn} accessibilityLabel={`${label} : moins`} hitSlop={6}>
+      <Pressable onPress={onMoins} style={styles.stepBtn} accessibilityLabel={`${label} : ${T("moins")}`} hitSlop={6}>
         <Text style={styles.stepBtnText}>−</Text>
       </Pressable>
       <Text style={styles.stepperValeur}>{valeur}</Text>
-      <Pressable onPress={onPlus} style={styles.stepBtn} accessibilityLabel={`${label} : plus`} hitSlop={6}>
+      <Pressable onPress={onPlus} style={styles.stepBtn} accessibilityLabel={`${label} : ${T("plus")}`} hitSlop={6}>
         <Text style={styles.stepBtnText}>+</Text>
       </Pressable>
     </View>

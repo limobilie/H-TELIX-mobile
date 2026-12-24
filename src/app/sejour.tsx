@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -59,6 +60,7 @@ const STATUTS: Record<string, { label: string; color: string }> = {
  * l'hôtel sont affichées (pas de digicode ni d'ouverture de porte simulés).
  */
 export default function SejourScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const queryClient = useQueryClient();
@@ -156,7 +158,7 @@ export default function SejourScreen() {
           <View style={styles.carte}>
             <Icon name={s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.icon ?? "badge" : "badge"} size={22} color={s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.color ?? colors.white70 : colors.hospitalityGold} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.carteTitre}>{s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.label ?? "Dossier d’arrivée" : "Dossier d’arrivée"}</Text>
+              <Text style={styles.carteTitre}>{s.checkinVerifie ? DOSSIER[s.checkinVerifie]?.label ?? T("Dossier d’arrivée") : T("Dossier d’arrivée")}</Text>
               {s.checkinVerifie === "rejete" && s.checkinRejetMotif ? <Text style={styles.muted}>{s.checkinRejetMotif}</Text> : null}
               {!s.checkinVerifie ? <Text style={styles.muted}><Tr>{"Envoyez votre pièce d’identité avant d’arriver."}</Tr></Text> : null}
             </View>

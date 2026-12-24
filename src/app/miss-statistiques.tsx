@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -39,6 +40,7 @@ interface StatsMiss {
  * répond 403 aux autres comptes).
  */
 export default function MissStatistiquesScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { userId } = useAuth();
 
@@ -122,7 +124,7 @@ export default function MissStatistiquesScreen() {
         ListFooterComponent={
           s.likesVisiteurs > 0 ? (
             <Text style={styles.note}>
-              + {nombre(s.likesVisiteurs)} {s.likesVisiteurs > 1 ? "likes de visiteurs non connectés" : "like d’un visiteur non connecté"}
+              + {nombre(s.likesVisiteurs)} {s.likesVisiteurs > 1 ? T("likes de visiteurs non connectés") : T("like d’un visiteur non connecté")}
             </Text>
           ) : undefined
         }

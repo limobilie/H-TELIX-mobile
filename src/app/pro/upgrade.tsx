@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -40,6 +41,7 @@ const EXTRAS_PRESTIGE: { icone: IconName; libelle: string; desc: string }[] = [
 
 /** Passer à OTELIX PRESTIGE (web/app/admin/upgrade), depuis la formule Privilège. */
 export default function UpgradeScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { chargement, hotelId } = useHotelPro();
@@ -126,8 +128,8 @@ export default function UpgradeScreen() {
           </View>
           <Text style={stylesAbo.libelle}>
             {duree === "1_mois"
-              ? "Sans engagement · Flexibilité mensuelle"
-              : `Soit ~${fcfa(prix.mensuelEquivalent)} / mois${prix.economie > 0 ? ` · Économisez ${fcfa(prix.economie)}` : ""}`}
+              ? T("Sans engagement · Flexibilité mensuelle")
+              : `${T("Soit ~{prix} / mois", { prix: fcfa(prix.mensuelEquivalent) })}${prix.economie > 0 ? ` · ${T("Économisez {montant}", { montant: fcfa(prix.economie) })}` : ""}`}
           </Text>
           {erreur ? <Text style={stylesAbo.erreur}>{erreur}</Text> : null}
           <Button

@@ -2,7 +2,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  AccesRapide,
   Barres,
   CarteSA,
   COULEURS_SA,
@@ -13,6 +12,8 @@ import {
   MiniSerie,
   stylesSA,
 } from "@/components/superadmin/Commun";
+import { GrilleModules } from "@/components/superadmin/MenuSuperadmin";
+import { NouveauxCreateursCloche } from "@/components/superadmin/NouveauxCreateursCloche";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Tr } from "@/components/ui/Tr";
 import { useAnalytiquesSA } from "@/hooks/superadmin";
@@ -111,9 +112,9 @@ export default function SuperadminDashboard() {
   const visitesJours = visites.parJour.slice(-14);
 
   return (
-    <EcranSuperadmin titre="Vue globale" chargement={q.isLoading} erreur={q.error} onReessayer={() => q.refetch()}>
+    <EcranSuperadmin titre="Vue globale" droite={<NouveauxCreateursCloche />} chargement={q.isLoading} erreur={q.error} onReessayer={() => q.refetch()}>
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: insets.bottom + 24 }}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={colors.white} />}
       >
         <View style={{ gap: 4 }}>
@@ -127,7 +128,7 @@ export default function SuperadminDashboard() {
           <Text style={styles.sous}>{T("Résumé de l'activité")} · {T("en temps réel")}</Text>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+        <View style={styles.kpis}>
           <Kpi heros icone="apartment" libelle="Hôtels actifs" valeur={fmtCompact(actifs.length)}
             sous={`${hotels.filter((h) => h.statut === "suspendu").length} ${T("suspendu(s)")}`}
             serie={gHotels.cumule} tendance={gHotels.tendance} onPress={() => ouvrirSuperadmin("/superadmin/hotels", "Hôtels")} />
@@ -141,7 +142,7 @@ export default function SuperadminDashboard() {
             onPress={() => ouvrirSuperadmin("/superadmin/abonnements", "Abonnements")} />
           <Kpi icone="videocam" couleur={COULEURS_SA.ambre} libelle="Vues Vidéos Feed" valeur={fmtCompact(d?.videoViews.total ?? 0)}
             sous={T("Lectures qualifiées (> 2s)")} serie={gVues.cumule} tendance={gVues.tendance} />
-        </ScrollView>
+        </View>
 
         {expires.length + expirentBientot.length > 0 ? (
           <View style={styles.alertes}>
@@ -154,7 +155,7 @@ export default function SuperadminDashboard() {
               const h = hotels.find((x) => x.id === a.hotel_id);
               if (!h) return null;
               return (
-                <View key={a.id} style={[stylesSA.ligne, { paddingHorizontal: 14 }]}>
+                <View key={a.id} style={[stylesSA.ligne, { paddingHorizontal: 10, paddingVertical: 8 }]}>
                   <View style={[stylesSA.rond, { backgroundColor: "rgba(186,26,26,0.12)" }]}><Icon name="block" size={20} color={colors.error} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={stylesSA.titre}>{h.nom}</Text>
@@ -169,7 +170,7 @@ export default function SuperadminDashboard() {
               if (!h || !a.expires_at) return null;
               const jours = Math.ceil((new Date(a.expires_at).getTime() - maintenant.getTime()) / 86_400_000);
               return (
-                <View key={a.id} style={[stylesSA.ligne, { paddingHorizontal: 14 }]}>
+                <View key={a.id} style={[stylesSA.ligne, { paddingHorizontal: 10, paddingVertical: 8 }]}>
                   <View style={[stylesSA.rond, { backgroundColor: "rgba(59,111,217,0.12)" }]}><Icon name="sell" size={20} color={COULEURS_SA.bleu} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={stylesSA.titre}>{h.nom}</Text>
@@ -184,33 +185,35 @@ export default function SuperadminDashboard() {
           </View>
         ) : null}
 
-        <CarteSA titre="Croissance des revenus">
+        <CarteSA compact titre="Croissance des revenus">
           <Barres
             categories={sixMois.map((m) => m.label)}
             series={[{ cle: "revenus", libelle: "Revenus", couleur: COULEURS_SA.rouge, valeurs: revenus }]}
             afficherValeurs
+            hauteur={100}
           />
         </CarteSA>
 
-        <CarteSA titre="Abonnements par plan">
+        <CarteSA compact titre="Abonnements par plan">
           <Barres
             categories={sixMois.map((m) => m.label)}
             series={[
               { cle: "privilege", libelle: "Privilège", couleur: COULEURS_SA.bleu, valeurs: privilege },
               { cle: "prestige", libelle: "Prestige", couleur: COULEURS_SA.rouge, valeurs: prestige },
             ]}
+            hauteur={100}
           />
         </CarteSA>
 
-        <CarteSA titre="Nouveaux hôtels">
+        <CarteSA compact titre="Nouveaux hôtels">
           <Barres
             categories={quatorzeJours.map((j) => j.label)}
             series={[{ cle: "hotels", libelle: "Hôtels", couleur: COULEURS_SA.rouge, valeurs: inscriptions }]}
-            hauteur={120}
+            hauteur={84}
           />
         </CarteSA>
 
-        <CarteSA titre="Visiteurs du site">
+        <CarteSA compact titre="Visiteurs du site">
           {visites.parJour.length === 0 ? (
             <Text style={stylesSA.detail}><Tr>{"Aucune visite enregistrée pour le moment."}</Tr></Text>
           ) : (
@@ -218,7 +221,7 @@ export default function SuperadminDashboard() {
               <Barres
                 categories={visitesJours.map((v) => new Date(v.jour).toLocaleDateString("fr-FR", { day: "2-digit" }))}
                 series={[{ cle: "visites", libelle: "Visites", couleur: COULEURS_SA.bleu, valeurs: visitesJours.map((v) => v.total) }]}
-                hauteur={110}
+                hauteur={84}
               />
               {visites.parPays.slice(0, 4).map(({ pays, total }) => {
                 const pct = visites.total > 0 ? Math.round((total / visites.total) * 100) : 0;
@@ -257,6 +260,7 @@ export default function SuperadminDashboard() {
 
         {abonnements.length > 0 ? (
           <CarteSA
+            compact
             titre="Derniers abonnements / renouvellements"
             action={<Text style={stylesSA.lien} onPress={() => ouvrirSuperadmin("/superadmin/abonnements", "Abonnements")}>{T("Voir tout")} →</Text>}
           >
@@ -281,14 +285,10 @@ export default function SuperadminDashboard() {
           </CarteSA>
         ) : null}
 
-        <Text style={styles.section}><Tr>{"Accès rapides"}</Tr></Text>
-        <View style={{ gap: 10 }}>
-          {ACCES.map((a) => (
-            <AccesRapide key={a.chemin} icone={a.icone} libelle={a.libelle} desc={a.desc} couleur={a.couleur} onPress={() => ouvrirSuperadmin(a.chemin, a.libelle)} />
-          ))}
-        </View>
+        <Text style={styles.section}><Tr>{"Tous les éléments"}</Tr></Text>
+        <GrilleModules masquer="/superadmin/dashboard" />
 
-        <CarteSA titre="Hôtels actifs" action={<Text style={stylesSA.lien} onPress={() => ouvrirSuperadmin("/superadmin/hotels", "Hôtels")}>{T("Voir tout")} →</Text>}>
+        <CarteSA compact titre="Hôtels actifs" action={<Text style={stylesSA.lien} onPress={() => ouvrirSuperadmin("/superadmin/hotels", "Hôtels")}>{T("Voir tout")} →</Text>}>
           {classement.length === 0 ? (
             <Text style={stylesSA.detail}><Tr>{"Aucun hôtel actif."}</Tr></Text>
           ) : (
@@ -310,21 +310,6 @@ export default function SuperadminDashboard() {
     </EcranSuperadmin>
   );
 }
-
-const ACCES: { chemin: string; icone: IconName; libelle: string; desc: string; couleur: string }[] = [
-  { chemin: "/superadmin/hotels", icone: "apartment", libelle: "Gérer les hôtels", desc: "Ajouter, suspendre", couleur: colors.white15 },
-  { chemin: "/superadmin/abonnements", icone: "sell", libelle: "Abonnements", desc: "Plans & renouvellements", couleur: COULEURS_SA.violet },
-  { chemin: "/superadmin/utilisateurs", icone: "check-circle", libelle: "Utilisateurs", desc: "Comptes & accès", couleur: "#3d4a5c" },
-  { chemin: "/superadmin/roles", icone: "block", libelle: "Rôles", desc: "Droits d'accès", couleur: colors.error },
-  { chemin: "/superadmin/analytiques", icone: "table-view", libelle: "Analytiques", desc: "Statistiques détaillées", couleur: colors.otelixRed },
-  { chemin: "/superadmin/paiements", icone: "payments", libelle: "Paiements", desc: "Transactions & MRR", couleur: COULEURS_SA.emeraude },
-  { chemin: "/superadmin/commerciaux", icone: "domain", libelle: "Commerciaux", desc: "Parrainages & commissions", couleur: COULEURS_SA.bleu },
-  { chemin: "/superadmin/partenaires", icone: "image", libelle: "Partenaires", desc: "Logos affichés sur le site", couleur: colors.white15 },
-  { chemin: "/superadmin/publicites", icone: "campaign", libelle: "Publicités", desc: "Carrousels du site public", couleur: COULEURS_SA.violet },
-  { chemin: "/superadmin/logs", icone: "schedule", libelle: "Journal d'activité", desc: "Historique des actions", couleur: "#3d4a5c" },
-  { chemin: "/superadmin/plans", icone: "emoji-events", libelle: "Plans", desc: "Formules & tarifs", couleur: colors.error },
-  { chemin: "/superadmin/recompenses", icone: "star", libelle: "Récompenses", desc: "Fidélité clients", couleur: COULEURS_SA.emeraude },
-];
 
 function Kpi({
   icone,
@@ -351,7 +336,7 @@ function Kpi({
     <>
       <View style={styles.kpiHaut}>
         <View style={[styles.kpiRond, { backgroundColor: heros ? colors.white15 : `${couleur}1A` }]}>
-          <Icon name={icone} size={20} color={heros ? colors.white : couleur} />
+          <Icon name={icone} size={17} color={heros ? colors.white : couleur} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={styles.kpiValeurLigne}>
@@ -370,12 +355,12 @@ function Kpi({
       </View>
       <View style={styles.ligneEntre}>
         {sous ? <Text style={styles.kpiSous} numberOfLines={1}>{sous}</Text> : <View />}
-        {serie ? <MiniSerie valeurs={serie} couleur={heros ? colors.white : couleur} /> : null}
+        {serie ? <MiniSerie valeurs={serie} couleur={heros ? colors.white : couleur} largeur={heros ? 90 : 52} hauteur={20} /> : null}
       </View>
     </>
   );
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} style={({ pressed }) => [heros ? styles.kpiPlein : styles.kpiDemi, pressed && { opacity: 0.85 }]}>
       {heros ? (
         <LinearGradient colors={DEGRADE_HEROS} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.kpi}>{contenu}</LinearGradient>
       ) : (
@@ -397,23 +382,26 @@ const styles = StyleSheet.create({
   enLigne: { flexDirection: "row", alignItems: "center", gap: 6 },
   pointVert: { width: 8, height: 8, borderRadius: 4, backgroundColor: COULEURS_SA.emeraude },
   enLigneTexte: { color: COULEURS_SA.emeraude, fontFamily: fonts.interSemiBold, fontSize: 12 },
-  h1: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 22 },
-  sous: { color: colors.white60, fontFamily: fonts.inter, fontSize: 13 },
-  section: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 16 },
-  kpi: { width: 240, borderRadius: 20, padding: 16, gap: 14, overflow: "hidden" },
+  h1: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 18 },
+  sous: { color: colors.white60, fontFamily: fonts.inter, fontSize: 12 },
+  section: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 14 },
+  kpis: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  kpi: { borderRadius: 16, padding: 12, gap: 8, overflow: "hidden" },
+  kpiPlein: { width: "100%" },
+  kpiDemi: { flexBasis: "48%", flexGrow: 1 },
   kpiSombre: { backgroundColor: "rgba(16,18,26,0.85)", borderWidth: 1, borderColor: colors.white10 },
-  kpiHaut: { flexDirection: "row", alignItems: "center", gap: 12 },
-  kpiRond: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  kpiValeurLigne: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kpiValeur: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 22 },
-  kpiLibelle: { color: colors.white60, fontFamily: fonts.inter, fontSize: 12, marginTop: 2 },
+  kpiHaut: { flexDirection: "row", alignItems: "center", gap: 8 },
+  kpiRond: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  kpiValeurLigne: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  kpiValeur: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 18 },
+  kpiLibelle: { color: colors.white60, fontFamily: fonts.inter, fontSize: 11, marginTop: 1 },
   kpiSous: { color: colors.white60, fontFamily: fonts.inter, fontSize: 11, flexShrink: 1 },
   tendance: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 },
   tendanceTexte: { fontFamily: fonts.interSemiBold, fontSize: 11 },
   ligneEntre: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  alertes: { borderRadius: 20, overflow: "hidden", backgroundColor: "rgba(16,18,26,0.85)", borderWidth: 1, borderColor: colors.white10 },
-  alertesEntete: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, backgroundColor: "rgba(186,26,26,0.06)" },
-  alertesTitre: { flex: 1, color: colors.error, fontFamily: fonts.syneBold, fontSize: 16 },
+  alertes: { borderRadius: 16, overflow: "hidden", backgroundColor: "rgba(16,18,26,0.85)", borderWidth: 1, borderColor: colors.white10 },
+  alertesEntete: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, backgroundColor: "rgba(186,26,26,0.06)" },
+  alertesTitre: { flex: 1, color: colors.error, fontFamily: fonts.syneBold, fontSize: 14 },
   alertesNombre: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.error },
   alertesNombreTexte: { color: colors.white, fontFamily: fonts.interBold, fontSize: 12 },
   petit: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
@@ -423,13 +411,13 @@ const styles = StyleSheet.create({
   paysPiste: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.white10, overflow: "hidden" },
   paysBarre: { height: "100%", borderRadius: 3, backgroundColor: COULEURS_SA.bleu },
   paysTotal: { width: 32, textAlign: "right", color: colors.white60, fontFamily: fonts.inter, fontSize: 12 },
-  affiliation: { borderRadius: 20, padding: 18, gap: 14 },
-  affTitre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 16 },
-  affRond: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.white15, alignItems: "center", justifyContent: "center" },
-  affNombre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 26 },
+  affiliation: { borderRadius: 16, padding: 12, gap: 8 },
+  affTitre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 14 },
+  affRond: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.white15, alignItems: "center", justifyContent: "center" },
+  affNombre: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 20 },
   affLibelle: { color: colors.white70, fontFamily: fonts.inter, fontSize: 12 },
   affValeur: { color: colors.white, fontFamily: fonts.syneBold, fontSize: 14 },
-  affSep: { paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.white20 },
+  affSep: { paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.white20 },
   montant: { color: colors.otelixRed, fontFamily: fonts.syneBold, fontSize: 13 },
   rang: { width: 22, color: colors.white50, fontFamily: fonts.syneBold, fontSize: 14, textAlign: "center" },
 });

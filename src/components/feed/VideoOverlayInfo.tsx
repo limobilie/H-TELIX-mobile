@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -32,6 +33,7 @@ export function nomAffiche(item: HotelFeedItem): string {
 }
 
 export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom: number }) {
+  const { T } = useT();
   const isClient = item.authorType === "client";
   const isHotel = item.authorType === "hotel";
   const isPartner = item.authorType === "partenaire" || item.authorType === "superadmin";
@@ -86,7 +88,7 @@ export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom
           {item.minTarif ? (
             <>
               <Text style={[styles.sub, { color: colors.white60 }]}>·</Text>
-              <Text style={[styles.sub, styles.tarif]}>Dès {nombre(item.minTarif)} FCFA</Text>
+              <Text style={[styles.sub, styles.tarif]}>{T("Dès") + " "} {nombre(item.minTarif)} FCFA</Text>
             </>
           ) : null}
         </View>
@@ -130,7 +132,7 @@ export function VideoOverlayInfo({ item, bottom }: { item: HotelFeedItem; bottom
           onPress={() => WebBrowser.openBrowserAsync(lienCommande).catch(() => {})}
           style={({ pressed }) => [styles.commander, pressed && { opacity: 0.85 }]}
           accessibilityRole="link"
-          accessibilityLabel="Commander"
+          accessibilityLabel={T("Commander")}
         >
           <Text style={styles.commanderTexte}><Tr>{"Commander"}</Tr></Text>
           <Icon name="arrow-forward" size={15} color={colors.white} />

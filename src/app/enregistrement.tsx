@@ -328,14 +328,15 @@ export default function EnregistrementScreen() {
 }
 
 function Compteur({ label, valeur, min, max, onChange }: { label: string; valeur: number; min: number; max: number; onChange: (v: number) => void }) {
+  const { T } = useT();
   return (
     <View style={styles.compteur}>
       <Text style={[styles.label, { flex: 1 }]}><Tr>{label}</Tr></Text>
-      <Pressable onPress={() => onChange(Math.max(min, valeur - 1))} disabled={valeur <= min} style={[styles.rond, valeur <= min && { opacity: 0.4 }]} accessibilityLabel="Moins">
+      <Pressable onPress={() => onChange(Math.max(min, valeur - 1))} disabled={valeur <= min} style={[styles.rond, valeur <= min && { opacity: 0.4 }]} accessibilityLabel={T("Moins")}>
         <Icon name="remove" size={18} />
       </Pressable>
       <Text style={styles.compteurValeur}>{valeur}</Text>
-      <Pressable onPress={() => onChange(Math.min(max, valeur + 1))} disabled={valeur >= max} style={[styles.rond, valeur >= max && { opacity: 0.4 }]} accessibilityLabel="Plus">
+      <Pressable onPress={() => onChange(Math.min(max, valeur + 1))} disabled={valeur >= max} style={[styles.rond, valeur >= max && { opacity: 0.4 }]} accessibilityLabel={T("Plus")}>
         <Icon name="add" size={18} />
       </Pressable>
     </View>

@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -20,6 +21,7 @@ import { Tr } from "@/components/ui/Tr";
  * compte professionnel arrive ensuite sur son espace (écran /pro).
  */
 export default function ConnexionScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { signIn, signInCommercial } = useAuth();
   const [commercial, setCommercial] = useState(false);
@@ -63,7 +65,7 @@ export default function ConnexionScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel="Fermer" hitSlop={10}>
+        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel={T("Fermer")} hitSlop={10}>
           <Icon name="close" size={24} />
         </Pressable>
 

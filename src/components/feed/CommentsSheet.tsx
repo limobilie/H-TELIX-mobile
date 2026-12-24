@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -36,6 +37,7 @@ export function CommentsSheet({
   videoId: string | null | undefined;
   titre: string;
 }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { comments, commentCount, loading, addComment } = useFeedComments(videoId, visible);
@@ -58,7 +60,7 @@ export function CommentsSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={T("Fermer")} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.sheetWrap}>
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 8 }]}>
           <View style={styles.handle} />
@@ -69,7 +71,7 @@ export function CommentsSheet({
             <Text numberOfLines={1} style={styles.subtitle}>
               {titre}
             </Text>
-            <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel="Fermer">
+            <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel={T("Fermer")}>
               <Icon name="close" size={22} />
             </Pressable>
           </View>
@@ -110,7 +112,7 @@ export function CommentsSheet({
                 <TextInput
                   value={texte}
                   onChangeText={setTexte}
-                  placeholder="Ajouter un commentaire…"
+                  placeholder={T("Ajouter un commentaire…")}
                   placeholderTextColor={colors.white50}
                   style={styles.input}
                   maxLength={500}
@@ -120,7 +122,7 @@ export function CommentsSheet({
                   onPress={envoyer}
                   disabled={!texte.trim() || envoi}
                   style={[styles.send, (!texte.trim() || envoi) && { opacity: 0.4 }]}
-                  accessibilityLabel="Envoyer"
+                  accessibilityLabel={T("Envoyer")}
                 >
                   {envoi ? <ActivityIndicator color={colors.white} /> : <Icon name="arrow-forward" size={20} />}
                 </Pressable>

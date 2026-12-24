@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -39,6 +40,7 @@ const estPasse = (s: SejourTimeline) => ["terminee", "check_out"].includes(s.sta
  * recherche, reçu de séjour et avis sur un séjour terminé.
  */
 export default function CarnetScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const sejours = useClientStays();
@@ -126,9 +128,9 @@ export default function CarnetScreen() {
 
         <View style={styles.recherche}>
           <Icon name="search" size={18} color={colors.white60} />
-          <TextInput value={recherche} onChangeText={setRecherche} placeholder="Hôtel, ville, type de chambre…" placeholderTextColor={colors.white50} style={styles.input} returnKeyType="search" />
+          <TextInput value={recherche} onChangeText={setRecherche} placeholder={T("Hôtel, ville, type de chambre…")} placeholderTextColor={colors.white50} style={styles.input} returnKeyType="search" />
           {recherche ? (
-            <Pressable onPress={() => setRecherche("")} hitSlop={8} accessibilityLabel="Effacer">
+            <Pressable onPress={() => setRecherche("")} hitSlop={8} accessibilityLabel={T("Effacer")}>
               <Icon name="close" size={16} color={colors.white50} />
             </Pressable>
           ) : null}
@@ -170,6 +172,7 @@ function Tuile({ icon, valeur, label, accent = false }: { icon: IconName; valeur
 }
 
 function CarteSejour({ s, evalue, onRecu, onAvis }: { s: SejourTimeline; evalue: boolean; onRecu: () => void; onAvis: () => void }) {
+  const { T } = useT();
   const statut = STATUTS[s.statut ?? ""] ?? { label: s.statut ?? "", color: colors.white50 };
   const lieu = [capitaliser(s.ville), capitaliser(s.pays)].filter(Boolean).join(", ");
   return (
@@ -179,11 +182,11 @@ function CarteSejour({ s, evalue, onRecu, onAvis }: { s: SejourTimeline; evalue:
           {s.coverUrl ? <Image source={{ uri: s.coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="hotel" size={28} color={colors.white20} />}
         </View>
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={styles.nom} numberOfLines={1}>{s.hotelNom || "Établissement"}</Text>
+          <Text style={styles.nom} numberOfLines={1}>{s.hotelNom || T("Établissement")}</Text>
           {lieu ? <Text style={styles.muted} numberOfLines={1}>{lieu}</Text> : null}
           <Text style={styles.dates}>
             {dateCourte(s.dateArrivee)} → {dateCourte(s.dateDepart)}
-            {s.nuits ? ` · ${s.nuits} nuit${s.nuits > 1 ? "s" : ""}` : ""}
+            {s.nuits ? ` · ${T(s.nuits > 1 ? "{n} nuits" : "{n} nuit", { n: s.nuits })}` : ""}
           </Text>
           <View style={styles.ligne}>
             <Text style={[styles.badge, { color: statut.color, borderColor: statut.color }]}>{statut.label}</Text>

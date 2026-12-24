@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
@@ -60,6 +61,7 @@ function nuitsEntre(a: string | null, b: string | null): number {
  * La facture imprimable reste sur la page du site.
  */
 export default function CheckinsScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { chargement, hotelId } = useHotelPro();
   const donnees = useCheckins(hotelId);
@@ -162,7 +164,7 @@ export default function CheckinsScreen() {
                   <Pastille libelle={e.libelle} couleur={e.couleur} />
                 </View>
                 <Text style={stylesPro.detail}>
-                  {d.nb_chambres ?? 1} ch. · {d.nb_personnes_par_chambre ?? 1} <Tr>pers./ch.</Tr>
+                  {d.nb_chambres ?? 1} {T("ch. ·") + " "} {d.nb_personnes_par_chambre ?? 1} <Tr>pers./ch.</Tr>
                   {d.date_arrivee ? ` · ${dateCourte(d.date_arrivee)} → ${dateCourte(d.date_depart)}` : ""}
                 </Text>
                 {d.montant_paye ? <Text style={stylesPro.petit}>{fcfa(d.montant_paye)} · {d.facture_ref}</Text> : null}
@@ -181,6 +183,7 @@ export default function CheckinsScreen() {
 /* ───────────── Photos d'identité (agrandissement au toucher) ───────────── */
 
 function Photos({ photos }: { photos: { url: string; libelle: string }[] }) {
+  const { T } = useT();
   const [grande, setGrande] = useState<string | null>(null);
   if (!photos.length) return <Text style={stylesPro.detail}><Tr>{"Aucune photo envoyée."}</Tr></Text>;
   return (
@@ -194,7 +197,7 @@ function Photos({ photos }: { photos: { url: string; libelle: string }[] }) {
         ))}
       </ScrollView>
       <Modal visible={Boolean(grande)} transparent animationType="fade" onRequestClose={() => setGrande(null)}>
-        <Pressable style={styles.visionneuse} onPress={() => setGrande(null)} accessibilityLabel="Fermer">
+        <Pressable style={styles.visionneuse} onPress={() => setGrande(null)} accessibilityLabel={T("Fermer")}>
           {grande ? <Image source={{ uri: grande }} style={{ width: "100%", height: "80%" }} contentFit="contain" /> : null}
           <Icon name="close" size={28} />
         </Pressable>
@@ -263,6 +266,7 @@ function FicheDossier({ dossier: d, hotelId, onClose }: { dossier: DossierResa; 
 /* ───────────── Demande de la borne ───────────── */
 
 function FicheDemande({ demande: d, hotelId, onClose }: { demande: DemandeBorne; hotelId: string | null; onClose: () => void }) {
+  const { T } = useT();
   const { approuver, rejeterDemande } = useActionsCheckins(hotelId);
   const chambres = useChambres(hotelId);
   const [etape, setEtape] = useState<"fiche" | "approuver">("fiche");
@@ -355,9 +359,9 @@ function FicheDemande({ demande: d, hotelId, onClose }: { demande: DemandeBorne;
 
           <Text style={stylesPro.section}><Tr>{"Nombre de nuits"}</Tr></Text>
           <View style={styles.compteur}>
-            <Pressable onPress={() => setNuits((n) => Math.max(1, n - 1))} style={styles.rond} accessibilityLabel="Moins"><Icon name="remove" size={20} /></Pressable>
+            <Pressable onPress={() => setNuits((n) => Math.max(1, n - 1))} style={styles.rond} accessibilityLabel={T("Moins")}><Icon name="remove" size={20} /></Pressable>
             <Text style={styles.nuits}>{nuits}</Text>
-            <Pressable onPress={() => setNuits((n) => n + 1)} style={styles.rond} accessibilityLabel="Plus"><Icon name="add" size={20} /></Pressable>
+            <Pressable onPress={() => setNuits((n) => n + 1)} style={styles.rond} accessibilityLabel={T("Plus")}><Icon name="add" size={20} /></Pressable>
           </View>
 
           <Text style={stylesPro.section}><Tr>{"Moyen de paiement"}</Tr></Text>

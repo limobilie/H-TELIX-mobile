@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -44,6 +45,7 @@ function tempsRestant(finIso: string, maintenant: number): string {
  * Ne s'affiche que s'il y en a.
  */
 export function ReservationsAnnulables() {
+  const { T } = useT();
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   const [maintenant, setMaintenant] = useState(() => Date.now());
@@ -118,7 +120,7 @@ export function ReservationsAnnulables() {
             </Text>
             <Text style={styles.delai}>
               <Tr>Annulation possible encore</Tr> {tempsRestant(r.finFenetre, maintenant)}
-              {r.payeEnLigne ? ` · remboursement ${fcfa(r.montantRembourse)}` : ""}
+              {r.payeEnLigne ? ` · ${T("remboursement")} ${fcfa(r.montantRembourse)}` : ""}
             </Text>
             <Pressable
               onPress={() => confirmer(r)}

@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +25,7 @@ const STATUTS_TICKET: Record<TicketMenage["statut"], { libelle: string; couleur:
  * des clients. Temps réel.
  */
 export default function MenageScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { chargement, hotelId } = useHotelPro();
   const chambres = useChambres(hotelId);
@@ -92,7 +94,7 @@ export default function MenageScreen() {
                   <Pastille libelle={s.libelle} couleur={s.couleur} />
                 </View>
                 <Text style={stylesPro.detail}>
-                  {c.type.replace(/_/g, " ")}{c.etage !== null ? ` · étage ${c.etage}` : ""}
+                  {c.type.replace(/_/g, " ")}{c.etage !== null ? ` · ${T("étage")} ${c.etage}` : ""}
                 </Text>
                 {c.statut === "nettoyage" ? (
                   <View style={stylesPro.actions}>

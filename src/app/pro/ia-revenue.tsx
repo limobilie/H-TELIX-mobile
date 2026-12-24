@@ -18,7 +18,7 @@ const TEINTE: Record<ActionTarif, string> = { Augmenter: VERT, Stable: OR, Rédu
  */
 export default function IaRevenueScreen() {
   const insets = useSafeAreaInsets();
-  const { Tauto } = useT();
+  const { T, Tauto } = useT();
   const { chargement, hotelId } = useHotelPro();
   const q = useRevenue(hotelId);
   const d = q.data;
@@ -51,7 +51,7 @@ export default function IaRevenueScreen() {
                     {fcfa(l.tarifMoyen)} · {l.nbChambres} {Tauto(l.nbChambres > 1 ? "chambres" : "chambre")}
                   </Text>
                   <Text style={stylesPro.petit}>
-                    Min {fcfa(l.min)} · Max {fcfa(l.max)} · {Tauto("Occupation sur 30 nuits")} {l.occupation30}%
+                    {T("Min") + " "} {fcfa(l.min)} {T("· Max") + " "} {fcfa(l.max)} · {Tauto("Occupation sur 30 nuits")} {l.occupation30}%
                   </Text>
                 </View>
               ))

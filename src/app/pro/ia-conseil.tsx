@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -27,6 +28,7 @@ function heure(): string {
 
 /** Majordome Conseil & Yield (web/app/admin/ia-conseil) : diagnostic, recommandations et questions. */
 export default function IaConseilScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { chargement, hotelId } = useHotelPro();
   const [periode, setPeriode] = useState<PeriodeConseil>("30j");
@@ -87,7 +89,7 @@ export default function IaConseilScreen() {
           <Text style={styles.titre}><Tr>OTELIX Majordome & Yield Management</Tr></Text>
           <Text style={stylesPro.detail}>
             <Tr>Diagnostic de performance et optimisation du RevPAR par votre Majordome pour</Tr>{" "}
-            <Text style={{ color: colors.white, fontFamily: fonts.interBold }}>{d?.hotel?.nom || "votre établissement"}</Text>
+            <Text style={{ color: colors.white, fontFamily: fonts.interBold }}>{d?.hotel?.nom || T("votre établissement")}</Text>
           </Text>
 
           <Puces
@@ -166,7 +168,7 @@ export default function IaConseilScreen() {
               <View style={styles.avatar}><Icon name="support-agent" size={20} color={colors.otelixRed} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={stylesPro.titre}><Tr>Posez une question stratégique à votre Majordome</Tr></Text>
-                <Text style={stylesPro.petit}><Tr>Votre Majordome analyse les données en temps réel de</Tr> {d?.hotel?.nom ?? "votre établissement"} <Tr>pour vous conseiller</Tr></Text>
+                <Text style={stylesPro.petit}><Tr>Votre Majordome analyse les données en temps réel de</Tr> {d?.hotel?.nom ?? T("votre établissement")} <Tr>pour vous conseiller</Tr></Text>
               </View>
             </View>
             {questions.map((q) => (
@@ -197,7 +199,7 @@ export default function IaConseilScreen() {
               <TextInput
                 value={saisie}
                 onChangeText={setSaisie}
-                placeholder="Ex : Comment optimiser mes tarifs et remplir mes chambres en milieu de semaine ?"
+                placeholder={T("Ex : Comment optimiser mes tarifs et remplir mes chambres en milieu de semaine ?")}
                 placeholderTextColor={colors.white50}
                 editable={!enCours}
                 style={styles.champ}
@@ -209,7 +211,7 @@ export default function IaConseilScreen() {
                 onPress={() => demander(saisie)}
                 disabled={!saisie.trim() || enCours}
                 style={[styles.envoyer, (!saisie.trim() || enCours) && { opacity: 0.4 }]}
-                accessibilityLabel="Demander"
+                accessibilityLabel={T("Demander")}
               >
                 <Icon name="send" size={20} color={colors.white} />
               </Pressable>

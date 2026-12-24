@@ -108,11 +108,14 @@ export default function SuperadminRappels() {
           <Text style={styles.vide}><Tr>{"Aucun compte inactif sur cette période."}</Tr></Text>
         ) : d ? (
           <>
+            {!d.roles.some((r) => r.total) ? (
+              <Text style={styles.petit}><Tr>{"Aucun compte inactif sur cette période. Vous pouvez quand même préparer le message de chaque rôle."}</Tr></Text>
+            ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {d.roles.map((r) => {
                 const actif = r.role === roleActif;
                 return (
-                  <Pressable key={r.role} onPress={() => setRole(r.role)} style={[styles.role, actif && styles.roleActif]}>
+                  <Pressable key={r.role} onPress={() => setRole(r.role)} style={[styles.role, actif && styles.roleActif, !r.total && !actif && { opacity: 0.5 }]}>
                     <Text style={[styles.roleNom, actif && { color: colors.white }]}>{Tauto(r.libelle)} · {nombre(r.total)}</Text>
                     <Text style={styles.petit}>{nombre(r.joignables)} {Tauto("avec WhatsApp")}</Text>
                   </Pressable>
@@ -191,21 +194,45 @@ function Destinataires({ role, membres, modele, donnees, filtres, onFini }: {
   const { Tauto } = useT();
   const [progression, setProgression] = useState<{ envoyes: number; echecs: number; erreurs: string[]; fini: boolean } | null>(null);
   const [ouverts, setOuverts] = useState<Set<string>>(new Set());
+  const [exclus, setExclus] = useState<Set<string>>(new Set());
+  // Mode manuel : campagne en cours (tous les comptes du rôle ou la sélection), un par un.
+  const [campagne, setCampagne] = useState<{ role: string; ids: string[] } | null>(null);
+  const [passes, setPasses] = useState<Set<string>>(new Set());
   const eligibles = membres.filter((u) => u.numero && !relanceRecente(u));
-  // Mode manuel : file d'attente des comptes pas encore ouverts dans WhatsApp.
+  const choisis = eligibles.filter((u) => !exclus.has(u.id));
+  const tousChoisis = eligibles.length > 0 && choisis.length === eligibles.length;
+  // Mode manuel : comptes pas encore ouverts dans WhatsApp.
   const aRelancer = eligibles.filter((u) => !ouverts.has(u.id));
+  const choisisARelancer = choisis.filter((u) => !ouverts.has(u.id));
+  const campagneActive = campagne?.role === role ? campagne : null;
+  const fileCampagne = campagneActive ? campagneActive.ids.filter((id) => !ouverts.has(id) && !passes.has(id)) : [];
+  const prochain = membres.find((u) => u.id === fileCampagne[0]);
   // Sans suivi d'activité (migration absente), la liste n'est pas fiable : relances bloquées.
   const bloque = donnees.migrationManquante;
   const sansNumero = membres.filter((u) => !u.numero).length;
   const dejaRelances = membres.length - eligibles.length - sansNumero;
   const api = donnees.whatsapp.configure;
   const enCours = !!progression && !progression.fini;
+  const selectionFigee = enCours || !!campagneActive;
+
+  const basculer = (id: string) =>
+    setExclus((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  /** Coche ou décoche d'un coup tous les comptes relançables du rôle. */
+  const basculerTous = () => setExclus(tousChoisis ? new Set(eligibles.map((u) => u.id)) : new Set());
+
+  const demarrerCampagne = () => {
+    const file = choisisARelancer;
+    if (!file.length) return;
+    setCampagne({ role, ids: file.map((u) => u.id) });
+    setPasses(new Set());
+    ouvrir(file[0]);
+  };
 
   const lancer = async () => {
     let etat = { envoyes: 0, echecs: 0, erreurs: [] as string[] };
     setProgression({ ...etat, fini: false });
     try {
-      etat = await envoyerRappelsGroupes(role, filtres, eligibles.map((u) => u.id), (e) => { etat = e; setProgression({ ...e, fini: false }); });
+      etat = await envoyerRappelsGroupes(role, filtres, choisis.map((u) => u.id), (e) => { etat = e; setProgression({ ...e, fini: false }); });
     } catch (e) {
       etat.erreurs.push(e instanceof Error ? e.message : Tauto("Envoi interrompu."));
     }
@@ -216,7 +243,7 @@ function Destinataires({ role, membres, modele, donnees, filtres, onFini }: {
   const confirmer = () => {
     if (!modele.enregistre) { alerte("Enregistrez d'abord le message de ce rôle."); return; }
     alerte(
-      `${Tauto("Envoyer le rappel WhatsApp à")} ${eligibles.length} ${Tauto(eligibles.length > 1 ? "comptes" : "compte")} ?`,
+      `${Tauto("Envoyer le rappel WhatsApp à")} ${choisis.length} ${Tauto(choisis.length > 1 ? "comptes" : "compte")} ?`,
       Tauto("Les messages partent immédiatement et ne peuvent pas être annulés."),
       [{ text: "Annuler", style: "cancel" }, { text: "Envoyer", onPress: () => { lancer(); } }],
     );
@@ -242,14 +269,36 @@ function Destinataires({ role, membres, modele, donnees, filtres, onFini }: {
         {dejaRelances > 0 ? ` · ${dejaRelances} ${Tauto("déjà relancés (24 h)")}` : ""}
       </Text>
       {api && !bloque ? (
-        <Button label={enCours ? "Envoi en cours…" : `${Tauto("Envoyer à")} ${eligibles.length}`} icon="send" loading={enCours}
-          disabled={!eligibles.length} onPress={confirmer} />
+        <Button label={enCours ? "Envoi en cours…" : `${Tauto(tousChoisis ? "Envoyer à tous" : "Envoyer à la sélection")} · ${choisis.length}`} icon="send" loading={enCours}
+          disabled={!choisis.length} onPress={confirmer} />
       ) : null}
       {bloque ? (
         <Text style={[styles.nom, { color: "#FBBF24", fontSize: 13 }]}><Tr>{"Relances bloquées tant que la migration n'est pas appliquée"}</Tr></Text>
+      ) : !api && campagneActive ? (
+        <View style={[styles.bandeau, { borderColor: "rgba(37,211,102,0.5)", backgroundColor: "rgba(37,211,102,0.1)", gap: 8 }]}>
+          <Text style={styles.nom}>
+            {Tauto("Relance en cours")} · {campagneActive.ids.length - fileCampagne.length}/{campagneActive.ids.length}
+          </Text>
+          <Text style={styles.bandeauTexte}>
+            {prochain
+              ? `${Tauto("Suivant")} : ${nomComplet(prochain)} (+${prochain.numero})`
+              : Tauto("Tous les comptes choisis ont été ouverts dans WhatsApp. Pensez à appuyer sur « Envoyer » dans chaque conversation.")}
+          </Text>
+          {prochain ? <Button label="Ouvrir le suivant" icon="skip-next" onPress={() => { ouvrir(prochain); }} /> : null}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {prochain ? (
+              <View style={{ flex: 1 }}>
+                <Button label="Passer" variant="secondary" onPress={() => setPasses((s) => new Set(s).add(prochain.id))} />
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }}>
+              <Button label={prochain ? "Arrêter" : "Fermer"} variant="ghost" onPress={() => setCampagne(null)} />
+            </View>
+          </View>
+        </View>
       ) : !api && aRelancer.length ? (
-        <Button label={`${Tauto(ouverts.size ? "Relancer le suivant" : "Lancer les relances")} · ${aRelancer.length}`} icon="skip-next"
-          onPress={() => { ouvrir(aRelancer[0]); }} />
+        <Button label={`${Tauto(tousChoisis ? "Relancer tous" : "Relancer la sélection")} · ${choisisARelancer.length}`}
+          icon={tousChoisis ? "groups" : "checklist"} disabled={!choisisARelancer.length} onPress={demarrerCampagne} />
       ) : !api && eligibles.length ? (
         <Text style={[styles.nom, { color: VERT, fontSize: 13 }]}><Tr>{"Tous les comptes de ce rôle ont été relancés"}</Tr></Text>
       ) : null}
@@ -262,11 +311,26 @@ function Destinataires({ role, membres, modele, donnees, filtres, onFini }: {
         </View>
       ) : null}
 
+      {!bloque && eligibles.length ? (
+        <Pressable onPress={basculerTous} disabled={selectionFigee} style={[styles.toutCocher, selectionFigee && { opacity: 0.5 }]}>
+          <Icon name={tousChoisis ? "check-box" : choisis.length ? "indeterminate-check-box" : "check-box-outline-blank"} size={20} color={choisis.length ? VERT : colors.white50} />
+          <Text style={styles.bandeauTexte}>
+            {Tauto(tousChoisis ? "Tout désélectionner" : "Tout sélectionner")} · {choisis.length}/{eligibles.length}
+          </Text>
+        </Pressable>
+      ) : null}
+
       {membres.length ? membres.map((u) => {
         const eligible = !!u.numero && !relanceRecente(u);
         const ouvert = ouverts.has(u.id);
+        const coche = eligible && !exclus.has(u.id);
         return (
           <View key={u.id} style={[styles.ligneMembre, !eligible && { opacity: 0.6 }]}>
+            {!bloque ? (
+              <Pressable onPress={() => basculer(u.id)} disabled={!eligible || selectionFigee} hitSlop={8}>
+                <Icon name={coche ? "check-box" : "check-box-outline-blank"} size={22} color={coche ? VERT : colors.white50} />
+              </Pressable>
+            ) : null}
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.nom} numberOfLines={1}>{nomComplet(u)}</Text>
               <Text style={styles.petit} numberOfLines={1}>{u.numero ? `+${u.numero}` : Tauto("Aucun numéro")}</Text>
@@ -306,6 +370,7 @@ const styles = StyleSheet.create({
   variableTexte: { color: colors.white70, fontFamily: fonts.inter, fontSize: 12 },
   bulle: { backgroundColor: "#005c4b", borderRadius: 14, borderTopLeftRadius: 4, padding: 12 },
   bulleTexte: { color: "#ffffff", fontFamily: fonts.inter, fontSize: 13 },
+  toutCocher: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
   ligneMembre: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.white10 },
   boutonWa: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: VERT },
   boutonWaOuvert: { backgroundColor: "transparent", borderWidth: 1, borderColor: VERT },

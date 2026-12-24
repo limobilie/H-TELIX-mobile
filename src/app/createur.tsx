@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -92,6 +93,7 @@ const moisLabel = (iso: string) => {
  * Les montants estimés restent signalés comme tels, jamais comme payés.
  */
 export default function CreateurScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [toutesVideos, setToutesVideos] = useState(false);
@@ -189,10 +191,10 @@ export default function CreateurScreen() {
           ) : (
             videos.map((v) => (
               <View key={v.id} style={styles.ligne}>
-                <Text style={styles.fort} numberOfLines={1}>{v.title || v.caption || "Vidéo sans titre"}</Text>
+                <Text style={styles.fort} numberOfLines={1}>{v.title || v.caption || T("Vidéo sans titre")}</Text>
                 <Text style={styles.muted}>
                   {nombre(v.vuesTotales)} <Tr>vues ·</Tr> {nombre(v.vuesEligibles)} <Tr>éligibles ·</Tr> {nombre(v.vuesExclues)} exclues
-                  {v.vuesEnAttente ? ` · ${nombre(v.vuesEnAttente)} en vérification` : ""}
+                  {v.vuesEnAttente ? ` · ${T("{n} en vérification", { n: nombre(v.vuesEnAttente) })}` : ""}
                 </Text>
                 {v.remunerationSuspendue ? <Text style={[styles.muted, { color: "#fca5a5" }]}><Tr>{"Rémunération suspendue pour vérification"}</Tr></Text> : null}
               </View>
@@ -200,7 +202,7 @@ export default function CreateurScreen() {
           )}
           {d.videos.length > 5 ? (
             <Pressable onPress={() => setToutesVideos((v) => !v)}>
-              <Text style={styles.lien}>{toutesVideos ? "Voir moins" : `Voir les ${d.videos.length} vidéos`}</Text>
+              <Text style={styles.lien}>{toutesVideos ? T("Voir moins") : T("Voir les {n} vidéos", { n: d.videos.length })}</Text>
             </Pressable>
           ) : null}
         </Carte>
@@ -252,7 +254,7 @@ export default function CreateurScreen() {
                 <View style={styles.rangee}>
                   <Text style={[styles.fort, { textTransform: "capitalize" }]}>{moisLabel(h.mois)}</Text>
                   <Text style={[styles.petit, { color: STATUT_MOIS[h.statut]?.color ?? colors.white }]}>
-                    {h.statut === "non_atteint" ? "Non atteint" : STATUT_MOIS[h.statut]?.label ?? h.statut}
+                    {h.statut === "non_atteint" ? T("Non atteint") : STATUT_MOIS[h.statut]?.label ?? h.statut}
                   </Text>
                 </View>
                 <Text style={styles.muted}>

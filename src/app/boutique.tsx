@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -75,6 +76,7 @@ const QUANTITE_MAX = 5;
  * STORIZ recontacte le client ; le cashback (1 %) est crédité à la livraison.
  */
 export default function BoutiqueScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { session } = useAuth();
@@ -118,7 +120,7 @@ export default function BoutiqueScreen() {
           {(["catalogue", "commandes"] as const).map((o) => (
             <Pressable key={o} onPress={() => setOnglet(o)} accessibilityRole="tab" accessibilityState={{ selected: onglet === o }} style={[styles.onglet, onglet === o && styles.ongletOn]}>
               <Text style={[styles.ongletText, onglet === o && { color: colors.white }]}>
-                {o === "catalogue" ? "Catalogue" : `Mes commandes${commandes.data?.length ? ` (${commandes.data.length})` : ""}`}
+                {o === "catalogue" ? T("Catalogue") : `${T("Mes commandes")}${commandes.data?.length ? ` (${commandes.data.length})` : ""}`}
               </Text>
             </Pressable>
           ))}
@@ -196,6 +198,7 @@ export default function BoutiqueScreen() {
 }
 
 function LigneCommande({ commande: c }: { commande: Commande }) {
+  const { T } = useT();
   const statut = STATUTS[c.statut] ?? STATUTS.en_attente_paiement;
   return (
     <View style={styles.commande}>
@@ -203,7 +206,7 @@ function LigneCommande({ commande: c }: { commande: Commande }) {
         {urlMedia(c.product?.images?.[0]) ? <Image source={{ uri: urlMedia(c.product?.images?.[0]) ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="checkroom" size={24} color={colors.white20} />}
       </View>
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={styles.titre} numberOfLines={1}>{c.product?.titre ?? "Article STORIZ"}</Text>
+        <Text style={styles.titre} numberOfLines={1}>{c.product?.titre ?? T("Article STORIZ")}</Text>
         <Text style={styles.detail}>
           {c.taille_choisie} · {c.couleur_choisie} · ×{c.quantite}
         </Text>
@@ -213,7 +216,7 @@ function LigneCommande({ commande: c }: { commande: Commande }) {
           <Text style={[styles.statutText, { color: statut.teinte }]}>{statut.label}</Text>
         </View>
         <Text style={styles.ref}>
-          Réf. {c.reference_paiement || c.id.slice(0, 8).toUpperCase()} · {dateCourte(c.created_at)}
+          {T("Réf.") + " "} {c.reference_paiement || c.id.slice(0, 8).toUpperCase()} · {dateCourte(c.created_at)}
         </Text>
       </View>
     </View>
@@ -221,6 +224,7 @@ function LigneCommande({ commande: c }: { commande: Commande }) {
 }
 
 function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | null; onClose: () => void; onCommande: (message: string) => void }) {
+  const { T } = useT();
   const { session } = useAuth();
   const profil = useClientProfile();
   const queryClient = useQueryClient();
@@ -297,11 +301,11 @@ function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | nu
       <View style={styles.quantite}>
         <Text style={styles.section}><Tr>{"Quantité"}</Tr></Text>
         <View style={styles.stepper}>
-          <Pressable onPress={() => setQuantite((q) => Math.max(1, q - 1))} style={styles.stepBtn} accessibilityLabel="Diminuer">
+          <Pressable onPress={() => setQuantite((q) => Math.max(1, q - 1))} style={styles.stepBtn} accessibilityLabel={T("Diminuer")}>
             <Icon name="remove" size={18} />
           </Pressable>
           <Text style={styles.stepVal}>{quantite}</Text>
-          <Pressable onPress={() => setQuantite((q) => Math.min(qteMax, q + 1))} style={styles.stepBtn} accessibilityLabel="Augmenter">
+          <Pressable onPress={() => setQuantite((q) => Math.min(qteMax, q + 1))} style={styles.stepBtn} accessibilityLabel={T("Augmenter")}>
             <Icon name="add" size={18} />
           </Pressable>
         </View>
@@ -317,7 +321,7 @@ function CommandeSheet({ produit, onClose, onCommande }: { produit: Produit | nu
           <View style={styles.onglets}>
             {(["hotel", "personnelle"] as const).map((l) => (
               <Pressable key={l} onPress={() => setLivraison(l)} style={[styles.onglet, livraison === l && styles.ongletOn]} accessibilityRole="radio" accessibilityState={{ selected: livraison === l }}>
-                <Text style={[styles.ongletText, livraison === l && { color: colors.white }]}>{l === "hotel" ? "En chambre d’hôtel" : "À mon adresse"}</Text>
+                <Text style={[styles.ongletText, livraison === l && { color: colors.white }]}>{l === "hotel" ? T("En chambre d’hôtel") : T("À mon adresse")}</Text>
               </Pressable>
             ))}
           </View>

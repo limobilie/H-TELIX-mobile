@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -36,6 +37,7 @@ interface LigneHotel {
  * donc les mêmes sur tous les appareils du compte.
  */
 export default function FavorisScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ onglet?: string }>();
   const [onglet, setOnglet] = useState<Onglet>(params.onglet === "recent" ? "recent" : "likes");
@@ -90,7 +92,7 @@ export default function FavorisScreen() {
         {onglet === "recent" && lignesRecent.length > 0 ? (
           <View style={styles.barre}>
             <Text style={styles.sub}>
-              {lignesRecent.length} {lignesRecent.length > 1 ? "établissements consultés récemment" : "établissement consulté récemment"}
+              {lignesRecent.length} {lignesRecent.length > 1 ? T("établissements consultés récemment") : T("établissement consulté récemment")}
             </Text>
             <Pressable onPress={effacer} hitSlop={8} accessibilityRole="button">
               <Text style={styles.effacer}><Tr>{"Effacer"}</Tr></Text>
@@ -139,6 +141,7 @@ function OngletBouton({ actif, icon, label, nombre: n, onPress }: { actif: boole
 }
 
 function CarteHotel({ hotel, prefixe }: { hotel: LigneHotel; prefixe: string }) {
+  const { T } = useT();
   const lieu = [capitaliser(hotel.ville), capitaliser(hotel.pays)].filter(Boolean).join(", ");
   return (
     <Pressable
@@ -158,7 +161,7 @@ function CarteHotel({ hotel, prefixe }: { hotel: LigneHotel; prefixe: string }) 
         <Text style={styles.nom} numberOfLines={1}>{hotel.nom}</Text>
         {hotel.etoiles ? <Stars count={hotel.etoiles} size={12} /> : null}
         {lieu ? <Text style={styles.lieu} numberOfLines={1}>{lieu}</Text> : null}
-        <Text style={styles.prix}>{hotel.minTarif ? `Dès ${nombre(hotel.minTarif)} FCFA` : "Tarif sur demande"}</Text>
+        <Text style={styles.prix}>{hotel.minTarif ? T("Dès {prix} FCFA", { prix: nombre(hotel.minTarif) }) : T("Tarif sur demande")}</Text>
         <Text style={styles.date}>{prefixe} {dateCourte(hotel.date)}</Text>
       </View>
       <Icon name="chevron-right" size={22} color={colors.white50} />

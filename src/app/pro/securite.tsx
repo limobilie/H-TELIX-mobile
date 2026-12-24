@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -70,6 +71,7 @@ type Filtre = "all" | NiveauJournal;
 
 /** Sécurité & Conformité (web/app/admin/securite). */
 export default function SecuriteScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { chargement, hotelId } = useHotelPro();
   const sec = useSecurite(hotelId);
@@ -100,7 +102,7 @@ export default function SecuriteScreen() {
         <View style={[styles.etat, { borderColor: (erreurs > 0 ? "#EF4444" : VERT) + "33", backgroundColor: (erreurs > 0 ? "#EF4444" : VERT) + "1A" }]}>
           <Icon name={erreurs > 0 ? "warning" : "verified-user"} size={18} color={erreurs > 0 ? "#EF4444" : VERT} />
           <Text style={[styles.etatTexte, { color: erreurs > 0 ? "#EF4444" : VERT }]}>
-            {erreurs > 0 ? `${erreurs} erreur(s) détectée(s)` : "Système sécurisé"}
+            {erreurs > 0 ? T("{n} erreur(s) détectée(s)", { n: erreurs }) : T("Système sécurisé")}
           </Text>
         </View>
 
@@ -175,6 +177,7 @@ export default function SecuriteScreen() {
 }
 
 function Acces({ d, hotelId, onModifierRole }: { d: DonneesSecurite; hotelId: string; onModifierRole: (c: CompteHotel) => void }) {
+  const { T } = useT();
   return (
     <View style={{ gap: 14 }}>
       <View style={[stylesPro.carte, { padding: 0, gap: 0 }]}>
@@ -192,7 +195,7 @@ function Acces({ d, hotelId, onModifierRole }: { d: DonneesSecurite; hotelId: st
                 {c.email ? <Text style={stylesPro.petit}>{c.email}</Text> : null}
                 <Text style={[styles.role, { color: COULEUR_ROLE[c.role] ?? colors.white60 }]}>{c.role}</Text>
               </View>
-              <Pressable onPress={() => onModifierRole(c)} style={styles.bouton} accessibilityLabel="Modifier le rôle" hitSlop={6}>
+              <Pressable onPress={() => onModifierRole(c)} style={styles.bouton} accessibilityLabel={T("Modifier le rôle")} hitSlop={6}>
                 <Icon name="edit" size={16} color={colors.white} />
               </Pressable>
             </View>

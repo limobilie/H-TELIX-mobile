@@ -18,7 +18,7 @@ import { colors, fonts } from "@/theme";
 /** Fiche client du CRM (web/app/admin/crm/[id]). */
 export default function FicheClientScreen() {
   const insets = useSafeAreaInsets();
-  const { Tauto } = useT();
+  const { T, Tauto } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { chargement, hotelId } = useHotelPro();
   const fiche = useClientCrm(hotelId, id);
@@ -117,7 +117,7 @@ export default function FicheClientScreen() {
                 return (
                   <View key={r.id} style={styles.resa}>
                     <View style={stylesPro.ligne}>
-                      <Text style={stylesPro.titre}>{ch ? `Ch. ${ch.numero}` : "—"} · {dateCourte(r.date_arrivee)}</Text>
+                      <Text style={stylesPro.titre}>{ch ? `${T("Ch.")} ${ch.numero}` : "—"} · {dateCourte(r.date_arrivee)}</Text>
                       <Pastille libelle={s.libelle} couleur={s.couleur} />
                     </View>
                     <View style={stylesPro.ligne}>

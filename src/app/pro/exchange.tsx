@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -20,6 +21,7 @@ type Onglet = "exchange" | "regles";
 
 /** OTELIX Exchange (web/app/admin/exchange) : bourse d'opportunités entre hôtels et split 5 %. */
 export default function ExchangeScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { chargement, hotelId } = useHotelPro();
@@ -171,7 +173,7 @@ export default function ExchangeScreen() {
                       <Text style={stylesPro.titre}>{o.client_nom}</Text>
                       <Text style={styles.commission}>+{fcfa(o.commission_apporteur_3pct)}</Text>
                     </View>
-                    <Text style={stylesPro.detail}>{o.date_arrivee} · {o.assigned_hotel?.nom || "En cours d'attribution"}</Text>
+                    <Text style={stylesPro.detail}>{o.date_arrivee} · {o.assigned_hotel?.nom || T("En cours d'attribution")}</Text>
                     <View style={stylesPro.ligne}>
                       <Text style={stylesPro.petit}><Tr>Montant séjour :</Tr> {fcfa(o.budget_total)}</Text>
                       <Pastille libelle="Crédité au solde" couleur={VERT} />
@@ -195,6 +197,7 @@ export default function ExchangeScreen() {
 }
 
 function CarteOpportunite({ o, occupe, desactive, onAccepter }: { o: OpportuniteExchange; occupe: boolean; desactive: boolean; onAccepter: () => void }) {
+  const { T } = useT();
   return (
     <View style={stylesPro.carte}>
       <View style={styles.rangee}>
@@ -210,7 +213,7 @@ function CarteOpportunite({ o, occupe, desactive, onAccepter }: { o: Opportunite
             <Pastille libelle="Hôtel Complet" couleur="#F43F5E" />
             <Text style={stylesPro.petit}>★ {o.etoiles_min} <Tr>étoiles</Tr></Text>
           </View>
-          <Text style={stylesPro.titre}>{o.source_hotel?.nom || "Établissement Partenaire"}</Text>
+          <Text style={stylesPro.titre}>{o.source_hotel?.nom || T("Établissement Partenaire")}</Text>
         </View>
       </View>
       <View style={styles.gain}>
@@ -274,11 +277,12 @@ function Regle({ icone, couleur, titre, texte }: { icone: IconName; couleur: str
 }
 
 function Alerte({ couleur, icone, texte, onFermer }: { couleur: string; icone: IconName; texte: string; onFermer: () => void }) {
+  const { T } = useT();
   return (
     <View style={[styles.alerte, { borderColor: couleur + "55", backgroundColor: couleur + "15" }]}>
       <Icon name={icone} size={20} color={couleur} />
       <Text style={[stylesPro.detail, { flex: 1, color: couleur }]}>{texte}</Text>
-      <Pressable onPress={onFermer} hitSlop={10} accessibilityLabel="Fermer">
+      <Pressable onPress={onFermer} hitSlop={10} accessibilityLabel={T("Fermer")}>
         <Icon name="close" size={18} color={couleur} />
       </Pressable>
     </View>

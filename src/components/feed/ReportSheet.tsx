@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput } from "react-native";
 import { api, ApiError } from "@/lib/api";
@@ -33,6 +34,7 @@ export function ReportSheet({
   contentId: string;
   hotelId?: string | null;
 }) {
+  const { T } = useT();
   const [motif, setMotif] = useState<string>("inapproprie");
   const [details, setDetails] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -82,7 +84,7 @@ export function ReportSheet({
             onChangeText={setDetails}
             multiline
             maxLength={1000}
-            placeholder="Décrivez brièvement le problème constaté..."
+            placeholder={T("Décrivez brièvement le problème constaté...")}
             placeholderTextColor={colors.white50}
             style={styles.input}
           />

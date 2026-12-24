@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -70,6 +71,7 @@ const photo = (url: string) => (url?.startsWith("/") ? `${API_URL}${url}` : url)
  * Le serveur relit les prix dans le menu (le total affiché est indicatif).
  */
 export default function RoomServiceScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const queryClient = useQueryClient();
@@ -149,7 +151,7 @@ export default function RoomServiceScreen() {
       <ScreenHeader title="Room service" />
       <Text style={styles.sousTitre}>
         {d.stay.hotelNom}
-        {d.stay.chambreNumero ? ` · Chambre ${d.stay.chambreNumero}` : ""}
+        {d.stay.chambreNumero ? ` · ${T("Chambre")} ${d.stay.chambreNumero}` : ""}
       </Text>
       <View style={styles.demandes}>
         <Button label="Signaler un problème" icon="build" variant="secondary" onPress={() => setDemande("probleme")} style={{ flex: 1 }} />
@@ -202,13 +204,13 @@ export default function RoomServiceScreen() {
                   <View style={styles.qte}>
                     {panier[item.id] ? (
                       <>
-                        <Pressable onPress={() => changer(item.id, -1)} style={styles.qteBtn} accessibilityLabel={`Retirer ${item.nom}`}>
+                        <Pressable onPress={() => changer(item.id, -1)} style={styles.qteBtn} accessibilityLabel={`${T("Retirer")} ${item.nom}`}>
                           <Icon name="remove" size={18} />
                         </Pressable>
                         <Text style={styles.qteTxt}>{panier[item.id]}</Text>
                       </>
                     ) : null}
-                    <Pressable onPress={() => changer(item.id, 1)} style={[styles.qteBtn, styles.qteAjout]} accessibilityLabel={`Ajouter ${item.nom}`}>
+                    <Pressable onPress={() => changer(item.id, 1)} style={[styles.qteBtn, styles.qteAjout]} accessibilityLabel={`${T("Ajouter")} ${item.nom}`}>
                       <Icon name="add" size={18} />
                     </Pressable>
                   </View>
@@ -255,7 +257,7 @@ export default function RoomServiceScreen() {
           onChangeText={setInstructions}
           maxLength={500}
           multiline
-          placeholder="Instructions (allergies, cuisson…)"
+          placeholder={T("Instructions (allergies, cuisson…)")}
           placeholderTextColor={colors.white50}
           style={styles.input}
         />

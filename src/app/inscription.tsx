@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
@@ -17,6 +18,7 @@ import { Tr } from "@/components/ui/Tr";
  * web/app/inscription/client (la validation est faite par le serveur).
  */
 export default function InscriptionScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { register, signIn } = useAuth();
   const [prenom, setPrenom] = useState("");
@@ -75,7 +77,7 @@ export default function InscriptionScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} style={{ alignSelf: "flex-start" }} accessibilityLabel="Fermer" hitSlop={10}>
+        <Pressable onPress={() => router.back()} style={{ alignSelf: "flex-start" }} accessibilityLabel={T("Fermer")} hitSlop={10}>
           <Icon name="close" size={24} />
         </Pressable>
         <Text style={styles.title}><Tr>{"Créer un compte"}</Tr></Text>
@@ -100,7 +102,7 @@ export default function InscriptionScreen() {
             <Tr>J’accepte les</Tr>{" "}
             <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/contrat-client`)}>
               <Tr>{"conditions générales"}</Tr></Text>{" "}
-            et la{" "}
+            {T("et la")}{" "}
             <Text style={styles.lien} onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/confidentialite`)}>
               <Tr>{"politique de confidentialité"}</Tr></Text>
             .

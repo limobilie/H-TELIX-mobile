@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +15,7 @@ const TOUCHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
  * clavier intégré, le PIN est vérifié par la même route que la connexion.
  */
 export function VerrouPin({ prenom, telephone }: { prenom?: string; telephone: string }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { signInCommercial } = useAuth();
   const [pin, setPin] = useState("");
@@ -61,7 +63,7 @@ export function VerrouPin({ prenom, telephone }: { prenom?: string; telephone: s
             key={i}
             disabled={!t || verif}
             onPress={() => appuyer(t)}
-            accessibilityLabel={t === "⌫" ? "Effacer" : t}
+            accessibilityLabel={t === "⌫" ? T("Effacer") : t}
             style={({ pressed }) => [styles.touche, !t && { backgroundColor: "transparent" }, pressed && { opacity: 0.6 }]}
           >
             {t === "⌫" ? <Icon name="backspace" size={24} color={colors.white70} /> : <Text style={styles.chiffre}>{t}</Text>}

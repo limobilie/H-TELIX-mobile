@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useCallback, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View, type ListViewToken } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -22,6 +23,7 @@ export function LecteurVideosHotel({ items, depart, nom, onClose }: { items: Hot
 }
 
 function Contenu({ items, depart, nom, onClose }: { items: HotelFeedItem[]; depart: number; nom: string; onClose: () => void }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [hauteur, setHauteur] = useState(0);
   const [actif, setActif] = useState(depart);
@@ -55,7 +57,7 @@ function Contenu({ items, depart, nom, onClose }: { items: HotelFeedItem[]; depa
       ) : null}
 
       <LinearGradient colors={["rgba(0,0,0,0.8)", "rgba(0,0,0,0.3)", "transparent"]} pointerEvents="box-none" style={[styles.barre, { paddingTop: insets.top + 10 }]}>
-        <Pressable onPress={onClose} style={styles.retour} accessibilityLabel="Retour au profil">
+        <Pressable onPress={onClose} style={styles.retour} accessibilityLabel={T("Retour au profil")}>
           <Icon name="arrow-back" size={18} />
           <Text style={styles.retourTexte}><Tr>{"Profil"}</Tr></Text>
         </Pressable>
@@ -63,7 +65,7 @@ function Contenu({ items, depart, nom, onClose }: { items: HotelFeedItem[]; depa
           <Text style={styles.nom} numberOfLines={1}>{nom}</Text>
           <Text style={styles.compteur}>{actif + 1} / {items.length}</Text>
         </View>
-        <Pressable onPress={() => setMuet((m) => !m)} style={styles.son} accessibilityLabel={muet ? "Activer le son" : "Couper le son"}>
+        <Pressable onPress={() => setMuet((m) => !m)} style={styles.son} accessibilityLabel={muet ? T("Activer le son") : T("Couper le son")}>
           <Icon name={muet ? "volume-off" : "volume-up"} size={20} />
         </Pressable>
       </LinearGradient>

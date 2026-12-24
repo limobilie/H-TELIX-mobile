@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -14,6 +15,7 @@ import { Tr } from "@/components/ui/Tr";
  * logo, recherche d'hôtel (ouvre l'onglet Hôtel), son.
  */
 export function FeedHeader({ isMuted, onToggleMute }: { isMuted: boolean; onToggleMute: () => void }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState("");
   const { data: lives } = useLives();
@@ -33,7 +35,7 @@ export function FeedHeader({ isMuted, onToggleMute }: { isMuted: boolean; onTogg
       />
       <Image source={require("../../../assets/images/otelix-logo.png")} style={styles.logo} contentFit="contain" />
       <View style={styles.search}>
-        <Pressable onPress={rechercher} hitSlop={6} accessibilityLabel="Rechercher">
+        <Pressable onPress={rechercher} hitSlop={6} accessibilityLabel={T("Rechercher")}>
           <Icon name="search" size={17} color={colors.white70} />
         </Pressable>
         <TextInput
@@ -41,18 +43,18 @@ export function FeedHeader({ isMuted, onToggleMute }: { isMuted: boolean; onTogg
           onChangeText={setQ}
           onSubmitEditing={rechercher}
           returnKeyType="search"
-          placeholder="Recherchez un hôtel..."
+          placeholder={T("Recherchez un hôtel...")}
           placeholderTextColor={colors.white60}
           style={styles.input}
         />
         {q ? (
-          <Pressable onPress={() => setQ("")} hitSlop={6} accessibilityLabel="Effacer">
+          <Pressable onPress={() => setQ("")} hitSlop={6} accessibilityLabel={T("Effacer")}>
             <Icon name="close" size={15} color={colors.white50} />
           </Pressable>
         ) : null}
       </View>
       {nbLives > 0 ? (
-        <Pressable onPress={() => router.push("/lives")} style={styles.live} accessibilityLabel={`${nbLives} live${nbLives > 1 ? "s" : ""} en cours`}>
+        <Pressable onPress={() => router.push("/lives")} style={styles.live} accessibilityLabel={T(nbLives > 1 ? "{n} lives en cours" : "{n} live en cours", { n: nbLives })}>
           <View style={styles.liveDot} />
           <Text style={styles.liveTxt}><Tr>{"LIVE"}</Tr></Text>
         </Pressable>
@@ -60,7 +62,7 @@ export function FeedHeader({ isMuted, onToggleMute }: { isMuted: boolean; onTogg
       <Pressable
         onPress={onToggleMute}
         style={styles.round}
-        accessibilityLabel={isMuted ? "Activer le son" : "Couper le son"}
+        accessibilityLabel={isMuted ? T("Activer le son") : T("Couper le son")}
       >
         <Icon name={isMuted ? "volume-off" : "volume-up"} size={18} />
       </Pressable>

@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -57,6 +58,7 @@ const urlImage = (u: string | null) => (u ? (u.startsWith("/") ? `${API_URL}${u}
  * budget, équipements) et ne renvoie que des établissements du catalogue.
  */
 export default function MajordomeScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<MessageChat[]>([BIENVENUE]);
   const [saisie, setSaisie] = useState("");
@@ -118,7 +120,7 @@ export default function MajordomeScreen() {
         <TextInput
           value={saisie}
           onChangeText={setSaisie}
-          placeholder="Ex : une suite avec jacuzzi à Cocody…"
+          placeholder={T("Ex : une suite avec jacuzzi à Cocody…")}
           placeholderTextColor={colors.white50}
           style={styles.input}
           multiline
@@ -131,7 +133,7 @@ export default function MajordomeScreen() {
           onPress={() => envoyer()}
           disabled={!saisie.trim() || envoi}
           style={[styles.envoyer, (!saisie.trim() || envoi) && { opacity: 0.4 }]}
-          accessibilityLabel="Envoyer"
+          accessibilityLabel={T("Envoyer")}
         >
           <Icon name="send" size={20} />
         </Pressable>

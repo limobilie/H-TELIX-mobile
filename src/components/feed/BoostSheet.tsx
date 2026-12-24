@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { api, ApiError } from "@/lib/api";
@@ -30,6 +31,7 @@ export function BoostSheet({
   /** Vidéo d'un établissement ou d'un partenaire : formule « BOOST Établissement » (hotel_50k), comme VideoBoostModal. */
   etablissement?: boolean;
 }) {
+  const { T } = useT();
   const formule = etablissement
     ? { type: "hotel_50k", icone: "apartment" as const, libelle: "BOOST Établissement", detail: "Ciblage géographique ville/pays + priorité haute · 30 jours", prix: "50 000 FCFA" }
     : { type: "client_10k", icone: "person" as const, libelle: "BOOST Voyageur", detail: "Vues illimitées + suggestions personnalisées · 30 jours", prix: "10 000 FCFA" };
@@ -81,7 +83,7 @@ export function BoostSheet({
       {issue ? (
         <>
           <Text style={styles.msg}>
-            {issue === "paye" ? "Votre vidéo sera boostée pour 30 jours dès la confirmation du paiement." : MESSAGES_PAIEMENT[issue]}
+            {issue === "paye" ? T("Votre vidéo sera boostée pour 30 jours dès la confirmation du paiement.") : MESSAGES_PAIEMENT[issue]}
           </Text>
           <Button label="Fermer" onPress={fermer} variant="secondary" />
         </>

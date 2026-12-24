@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -44,6 +45,7 @@ const STATUTS: Record<string, { label: string; color: string }> = {
  * (si la vidéo n'a pas été retirée par la modération) et boost.
  */
 export default function MesVideosScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const queryClient = useQueryClient();
@@ -110,14 +112,14 @@ export default function MesVideosScreen() {
             const enCours = (retirer.isPending && retirer.variables === v.id) || (republier.isPending && republier.variables === v.id);
             return (
               <View key={v.id} style={styles.carte}>
-                <Pressable onPress={() => setLecture(v)} style={styles.vignette} accessibilityLabel="Lire la vidéo">
+                <Pressable onPress={() => setLecture(v)} style={styles.vignette} accessibilityLabel={T("Lire la vidéo")}>
                   {v.hotelCoverUrl ? <Image source={{ uri: v.hotelCoverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
                   <View style={styles.vignetteVoile}>
                     <Icon name="play-arrow" size={30} />
                   </View>
                 </Pressable>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.legende} numberOfLines={2}>{v.caption?.trim() || "Sans légende"}</Text>
+                  <Text style={styles.legende} numberOfLines={2}>{v.caption?.trim() || T("Sans légende")}</Text>
                   {v.hotelId ? <Text style={styles.meta} numberOfLines={1}>{v.hotelNom}</Text> : null}
                   <Text style={styles.meta}>{dateCourte(v.createdAt)}</Text>
                   <View style={styles.badges}>

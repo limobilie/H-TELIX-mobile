@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -25,6 +26,7 @@ function joursAvant(iso: string | null): number | null {
 
 /** Mon abonnement (web/app/admin/abonnement) : statut, historique, renouvellement. */
 export default function AbonnementScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { chargement, hotelId } = useHotelPro();
@@ -186,8 +188,8 @@ export default function AbonnementScreen() {
                 </View>
                 <Text style={styles.equivalent}>
                   {duree === "1_mois"
-                    ? "Sans engagement · Flexibilité mensuelle"
-                    : `Soit ~${fcfa(prix.mensuelEquivalent)} / mois${prix.economie > 0 ? ` · Économisez ${fcfa(prix.economie)}` : ""}`}
+                    ? T("Sans engagement · Flexibilité mensuelle")
+                    : `${T("Soit ~{prix} / mois", { prix: fcfa(prix.mensuelEquivalent) })}${prix.economie > 0 ? ` · ${T("Économisez {montant}", { montant: fcfa(prix.economie) })}` : ""}`}
                 </Text>
               </View>
               {erreur ? <Text style={stylesAbo.erreur}>{erreur}</Text> : null}

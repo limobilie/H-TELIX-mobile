@@ -122,7 +122,7 @@ function useMesFavorisIds(actif: boolean) {
 export function ProfilVoyageur({ idOuPseudo, dansOnglet = false }: { idOuPseudo: string; dansOnglet?: boolean }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { Tauto } = useT();
+  const { T, Tauto } = useT();
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   const profil = useTravelerProfile(idOuPseudo, userId);
@@ -301,7 +301,7 @@ export function ProfilVoyageur({ idOuPseudo, dansOnglet = false }: { idOuPseudo:
         <View style={styles.badges}>
           <View style={styles.badgeMode}>
             <Icon name="luggage" size={12} color={colors.otelixRed} />
-            <Text style={styles.badgeModeTxt}>{t.modeVoyage || "Vacances"}</Text>
+            <Text style={styles.badgeModeTxt}>{t.modeVoyage || T("Vacances")}</Text>
           </View>
         </View>
         {lieu || t.memberSince ? (

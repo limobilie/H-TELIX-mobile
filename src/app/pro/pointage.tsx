@@ -81,7 +81,7 @@ export default function PointageScreen() {
       erreur={donnees.isError}
       onReessayer={() => { donnees.refetch(); }}
       droite={
-        <Pressable onPress={() => setScanner(true)} hitSlop={10} accessibilityLabel="Scanner un badge" style={styles.rond}>
+        <Pressable onPress={() => setScanner(true)} hitSlop={10} accessibilityLabel={T("Scanner un badge")} style={styles.rond}>
           <Icon name="qr-code-scanner" size={22} />
         </Pressable>
       }
@@ -212,6 +212,7 @@ function ConfirmationBadge({
 
 /** Caméra plein écran : lit les badges OTELIX-STAFF. */
 function ScannerBadge({ onClose, onScan }: { onClose: () => void; onScan: (contenu: string) => boolean }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [permission, demander] = useCameraPermissions();
   const [message, setMessage] = useState<string | null>(null);
@@ -241,7 +242,7 @@ function ScannerBadge({ onClose, onScan }: { onClose: () => void; onScan: (conte
           </View>
         )}
         <View style={[styles.hautCamera, { paddingTop: insets.top + 8 }]}>
-          <Pressable onPress={onClose} style={styles.rond} accessibilityLabel="Fermer">
+          <Pressable onPress={onClose} style={styles.rond} accessibilityLabel={T("Fermer")}>
             <Icon name="close" size={22} />
           </Pressable>
         </View>

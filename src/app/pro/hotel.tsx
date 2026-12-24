@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -27,6 +28,7 @@ const STATUTS_CHAMBRE: { cle: string; libelle: string; couleur: string }[] = [
  * rapides. Les autres modules du site restent accessibles (écran /pro).
  */
 export default function TableauBordHotelScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const infos = useInfosPro();
   const hotelId = infos.data?.hotelId ?? null;
@@ -92,7 +94,7 @@ export default function TableauBordHotelScreen() {
       <ScreenHeader
         title={hotel.data ?? "Espace hôtelier"}
         right={
-          <Pressable onPress={() => router.push("/pro" as never)} hitSlop={10} accessibilityLabel="Tous les modules" style={styles.rond}>
+          <Pressable onPress={() => router.push("/pro" as never)} hitSlop={10} accessibilityLabel={T("Tous les modules")} style={styles.rond}>
             <Icon name="apps" size={22} />
           </Pressable>
         }

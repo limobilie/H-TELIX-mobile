@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -17,6 +18,7 @@ const VERT_FONCE = "#002a18";
  * « Votez pour une Miss » (vote intégré à OTELIX).
  */
 export function ModaleMissWe({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { T } = useT();
   const ouvrirSite = () => {
     onClose();
     Linking.openURL("https://www.misswe.ci/").catch(() => {});
@@ -32,7 +34,7 @@ export function ModaleMissWe({ visible, onClose }: { visible: boolean; onClose: 
         {/* Toucher la carte ne ferme pas la modale */}
         <Pressable onPress={() => {}} style={styles.carteOmbre}>
           <LinearGradient colors={["#005a32", "#004225", VERT_FONCE]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.carte}>
-            <Pressable onPress={onClose} hitSlop={8} style={styles.fermer} accessibilityLabel="Fermer">
+            <Pressable onPress={onClose} hitSlop={8} style={styles.fermer} accessibilityLabel={T("Fermer")}>
               <Icon name="close" size={22} color={OR_CLAIR} />
             </Pressable>
             <View style={styles.entete}>

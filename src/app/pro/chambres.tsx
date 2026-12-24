@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -21,6 +22,7 @@ import { colors, fonts } from "@/theme";
  * /pro/chambre-edition (aucune page web ouverte).
  */
 export default function ChambresScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { chargement, hotelId } = useHotelPro();
   const chambres = useChambres(hotelId);
@@ -43,7 +45,7 @@ export default function ChambresScreen() {
       erreur={chambres.isError}
       onReessayer={() => { chambres.refetch(); }}
       droite={
-        <Pressable onPress={() => router.push("/pro/chambre-edition")} hitSlop={10} accessibilityLabel="Ajouter une chambre" style={styles.rond}>
+        <Pressable onPress={() => router.push("/pro/chambre-edition")} hitSlop={10} accessibilityLabel={T("Ajouter une chambre")} style={styles.rond}>
           <Icon name="add" size={22} />
         </Pressable>
       }

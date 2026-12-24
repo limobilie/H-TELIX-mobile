@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -47,6 +48,7 @@ interface Chambre {
  * équipements, points forts et disponibilité, puis réservation.
  */
 export default function ChambreScreen() {
+  const { T } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -128,7 +130,7 @@ export default function ChambreScreen() {
           <View style={[styles.dispo, { borderColor: disponible ? colors.success : colors.white20 }]}>
             <View style={[styles.dispoPoint, { backgroundColor: disponible ? colors.success : colors.white50 }]} />
             <Text style={[styles.dispoTexte, { color: disponible ? colors.success : colors.white60 }]}>
-              {disponible ? "Disponible" : "Non disponible actuellement"}
+              {disponible ? T("Disponible") : T("Non disponible actuellement")}
             </Text>
           </View>
 

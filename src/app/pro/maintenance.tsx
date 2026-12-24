@@ -38,6 +38,7 @@ type Donnees = NonNullable<ReturnType<typeof useMaintenance>["data"]>;
  * en maintenance et redevient libre quand le ticket est résolu.
  */
 export default function MaintenanceScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const { chargement, hotelId } = useHotelPro();
   const maint = useMaintenance(hotelId);
@@ -67,7 +68,7 @@ export default function MaintenanceScreen() {
       erreur={maint.isError}
       onReessayer={() => { maint.refetch(); }}
       droite={
-        <Pressable onPress={() => setCreation(true)} hitSlop={10} accessibilityLabel="Signaler une panne" style={styles.rond}>
+        <Pressable onPress={() => setCreation(true)} hitSlop={10} accessibilityLabel={T("Signaler une panne")} style={styles.rond}>
           <Icon name="add" size={22} />
         </Pressable>
       }
@@ -194,6 +195,7 @@ function EditionTicket({ ticket, donnees, hotelId, onClose }: { ticket: TicketMa
 }
 
 function NouveauTicket({ donnees, hotelId, onClose }: { donnees: Donnees; hotelId: string | null; onClose: () => void }) {
+  const { T } = useT();
   const { creer } = useActionsMaintenance(hotelId);
   const [type, setType] = useState(TYPES_PANNE[0]);
   const [priorite, setPriorite] = useState("moyenne");
@@ -214,7 +216,7 @@ function NouveauTicket({ donnees, hotelId, onClose }: { donnees: Donnees; hotelI
         </Pressable>
         {donnees.chambres.map((c) => (
           <Pressable key={c.id} onPress={() => setChambreId(c.id)} style={[styles.option, chambreId === c.id && styles.optionActive]}>
-            <Text style={[styles.optionTexte, chambreId === c.id && { color: colors.white }]}>Ch. {c.numero}</Text>
+            <Text style={[styles.optionTexte, chambreId === c.id && { color: colors.white }]}>{T("Ch.") + " "} {c.numero}</Text>
           </Pressable>
         ))}
       </ScrollView>

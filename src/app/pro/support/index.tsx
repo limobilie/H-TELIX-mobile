@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -20,6 +21,7 @@ import { colors } from "@/theme";
  * hôtel (web/app/admin/support) et commercial (web/app/commercial/parametres).
  */
 export default function SupportScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const tickets = useTicketsSupport();
   const [nouveau, setNouveau] = useState(false);
@@ -29,7 +31,7 @@ export default function SupportScreen() {
       <ScreenHeader
         title="Assistance OTELIX"
         right={
-          <Pressable onPress={() => setNouveau(true)} hitSlop={10} accessibilityLabel="Nouveau ticket" style={styles.rond}>
+          <Pressable onPress={() => setNouveau(true)} hitSlop={10} accessibilityLabel={T("Nouveau ticket")} style={styles.rond}>
             <Icon name="add" size={22} />
           </Pressable>
         }

@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { registerGlobals, VideoView } from "@livekit/react-native";
 import { Room, RoomEvent, Track, type RemoteParticipant, type RemoteTrack, type RemoteVideoTrack } from "livekit-client";
 import { router } from "expo-router";
@@ -26,6 +27,7 @@ type Etape = "chargement" | "attente" | "en_direct" | "termine" | "introuvable" 
  * chat, likes et participation en vidéo pour les abonnés.
  */
 export default function LiveViewer({ id }: { id: string }) {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [etape, setEtape] = useState<Etape>("chargement");
   const [live, setLive] = useState<InfosLive | null>(null);
@@ -145,12 +147,12 @@ export default function LiveViewer({ id }: { id: string }) {
       {etape !== "en_direct" || enPause ? (
         <View style={styles.centre}>
           <ActivityIndicator color={colors.white} />
-          <Text style={styles.info}>{enPause ? "Live en pause…" : etape === "attente" ? "En attente du diffuseur…" : "Connexion au live…"}</Text>
+          <Text style={styles.info}>{enPause ? T("Live en pause…") : etape === "attente" ? T("En attente du diffuseur…") : T("Connexion au live…")}</Text>
         </View>
       ) : null}
 
       <View style={[styles.haut, { top: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} style={styles.rond} accessibilityLabel="Quitter le live">
+        <Pressable onPress={() => router.back()} style={styles.rond} accessibilityLabel={T("Quitter le live")}>
           <Icon name="close" size={22} />
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -176,7 +178,7 @@ export default function LiveViewer({ id }: { id: string }) {
               <Pressable
                 onPress={participation.basculerMicro}
                 style={styles.rond}
-                accessibilityLabel={participation.micActif ? "Couper le micro" : "Activer le micro"}
+                accessibilityLabel={participation.micActif ? T("Couper le micro") : T("Activer le micro")}
               >
                 <Icon name={participation.micActif ? "mic" : "mic-off"} size={20} color={participation.micActif ? colors.white : "#fca5a5"} />
               </Pressable>

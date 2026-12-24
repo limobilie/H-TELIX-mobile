@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { registerGlobals, VideoView } from "@livekit/react-native";
 import { createLocalTracks, Room, RoomEvent, Track, type LocalTrack, type LocalVideoTrack, type Participant } from "livekit-client";
 import { router } from "expo-router";
@@ -28,6 +29,7 @@ type Etape = "preparation" | "lancement" | "en_direct" | "termine";
  * reste sur le web.
  */
 export default function LiveBroadcaster() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const [etape, setEtape] = useState<Etape>("preparation");
   const [titre, setTitre] = useState("");
@@ -153,7 +155,7 @@ export default function LiveBroadcaster() {
       ) : null}
 
       <View style={[styles.haut, { top: insets.top + 8 }]}>
-        <Pressable onPress={() => (etape === "en_direct" ? confirmerArret() : router.back())} style={styles.rond} accessibilityLabel="Fermer">
+        <Pressable onPress={() => (etape === "en_direct" ? confirmerArret() : router.back())} style={styles.rond} accessibilityLabel={T("Fermer")}>
           <Icon name="close" size={22} />
         </Pressable>
         {etape === "en_direct" ? (
@@ -168,11 +170,11 @@ export default function LiveBroadcaster() {
           </>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Pressable onPress={retourner} style={styles.rond} accessibilityLabel="Changer de caméra">
+        <Pressable onPress={retourner} style={styles.rond} accessibilityLabel={T("Changer de caméra")}>
           <Icon name="flip-camera-ios" size={22} />
         </Pressable>
         {etape === "en_direct" ? (
-          <Pressable onPress={() => setPanneau(true)} style={styles.rond} accessibilityLabel={`Participants (${participation.demandes.length} demandes)`}>
+          <Pressable onPress={() => setPanneau(true)} style={styles.rond} accessibilityLabel={T("Participants ({n} demandes)", { n: participation.demandes.length })}>
             <Icon name="group-add" size={22} />
             {participation.demandes.length > 0 ? (
               <View style={styles.pastille}>
@@ -182,7 +184,7 @@ export default function LiveBroadcaster() {
           </Pressable>
         ) : null}
         {etape === "en_direct" ? (
-          <Pressable onPress={() => signalerPause(!enPause)} style={styles.rond} accessibilityLabel={enPause ? "Reprendre" : "Pause"}>
+          <Pressable onPress={() => signalerPause(!enPause)} style={styles.rond} accessibilityLabel={enPause ? T("Reprendre") : T("Pause")}>
             <Icon name={enPause ? "play-arrow" : "pause"} size={22} />
           </Pressable>
         ) : null}
@@ -215,7 +217,7 @@ export default function LiveBroadcaster() {
           {participation.invites.length > 0 ? <Text style={styles.section}><Tr>{"En vidéo"}</Tr></Text> : null}
           {participation.invites.map((p) => (
             <View key={p.identity} style={styles.ligne}>
-              <Text style={styles.ligneNom} numberOfLines={1}>{p.name || "Voyageur"}</Text>
+              <Text style={styles.ligneNom} numberOfLines={1}>{p.name || T("Voyageur")}</Text>
               <Pressable
                 onPress={() => participation.mettreDevant(vedette?.identity === p.identity ? null : p.identity)}
                 style={styles.btnSecondaire}
@@ -239,7 +241,7 @@ export default function LiveBroadcaster() {
             value={titre}
             onChangeText={setTitre}
             maxLength={80}
-            placeholder="Titre du live (facultatif)"
+            placeholder={T("Titre du live (facultatif)")}
             placeholderTextColor={colors.white60}
             style={styles.input}
           />

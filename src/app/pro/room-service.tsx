@@ -44,7 +44,7 @@ export default function RoomServiceProScreen() {
   const [filtre, setFiltre] = useState<Filtre>("actives");
   const [fiche, setFiche] = useState<{ plat?: Plat } | null>(null);
   const [commander, setCommander] = useState(false);
-  const { Tauto } = useT();
+  const { T, Tauto } = useT();
 
   const commandes = useMemo(() => {
     const toutes = resto.data?.commandes ?? [];
@@ -119,7 +119,7 @@ export default function RoomServiceProScreen() {
                   <Text style={stylesPro.titre}>
                     {salle ? <Tr>{"Restaurant"}</Tr> : null}
                     {salle && ch ? " · " : ""}
-                    {ch ? `Ch. ${ch.numero}` : ""}
+                    {ch ? `${T("Ch.")} ${ch.numero}` : ""}
                   </Text>
                   <Pastille libelle={(salle && STATUTS_SALLE[c.statut]) || s.libelle} couleur={s.couleur} />
                 </View>
@@ -198,7 +198,7 @@ export default function RoomServiceProScreen() {
 function NouvelleCommande({ plats, chambres, hotelId, onClose }: {
   plats: Plat[]; chambres: { id: string; numero: string }[]; hotelId: string | null; onClose: () => void;
 }) {
-  const { Tauto } = useT();
+  const { T, Tauto } = useT();
   const commanderStaff = useCommanderStaff(hotelId);
   const [chambreId, setChambreId] = useState("");
   const [quantites, setQuantites] = useState<Record<string, number>>({});
@@ -216,7 +216,7 @@ function NouvelleCommande({ plats, chambres, hotelId, onClose }: {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {triees.map((c) => (
           <Pressable key={c.id} onPress={() => setChambreId(c.id)} style={[styles.option, chambreId === c.id && styles.optionActive]}>
-            <Text style={[styles.optionTexte, chambreId === c.id && { color: colors.white }]}>Ch. {c.numero}</Text>
+            <Text style={[styles.optionTexte, chambreId === c.id && { color: colors.white }]}>{T("Ch.") + " "} {c.numero}</Text>
           </Pressable>
         ))}
       </ScrollView>

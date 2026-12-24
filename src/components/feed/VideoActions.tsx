@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -38,6 +39,7 @@ export function VideoActions({
   onBoost?: () => void;
   onReport?: () => void;
 }) {
+  const { T } = useT();
   const isTraveler = item.authorType === "client";
   const abonnement = useFeedSubscription({
     travelerId: isTraveler ? item.authorId : null,
@@ -50,7 +52,7 @@ export function VideoActions({
     <View style={[styles.col, { bottom }]}>
       <View style={styles.avatarWrap}>
         <Pressable
-          accessibilityLabel="Voir le profil"
+          accessibilityLabel={T("Voir le profil")}
           onPress={() => {
             if (isTraveler && item.authorId) router.push(`/voyageurs/${item.authorId}`);
             else if (item.authorType === "hotel" && item.hotelId) router.push(`/hotels/${item.hotelId}`);
@@ -70,7 +72,7 @@ export function VideoActions({
         </Pressable>
         {abonnement.canSubscribe ? (
           <Pressable
-            accessibilityLabel={abonnement.isSubscribed ? "Se désabonner" : "S'abonner"}
+            accessibilityLabel={abonnement.isSubscribed ? T("Se désabonner") : T("S'abonner")}
             onPress={abonnement.toggle}
             disabled={abonnement.isPending}
             hitSlop={8}

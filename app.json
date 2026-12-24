@@ -2,6 +2,7 @@
   "expo": {
     "name": "OTELIX",
     "slug": "otelix",
+    "owner": "tdixs-team",
     "scheme": "otelix",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,8 +20,9 @@
     "android": {
       "package": "fr.otelix.app",
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-icon-mono.png",
+        "backgroundColor": "#E5000A"
       },
       "predictiveBackGestureEnabled": false,
       "intentFilters": [
@@ -186,9 +188,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
-          "image": "./assets/images/otelix-logo.png",
-          "imageWidth": 180
+          "backgroundColor": "#18181B",
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 220
         }
       ],
       [
@@ -217,10 +219,25 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d03a73b1-7ca9-4c04-b8f8-e39bbed23d1b"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d03a73b1-7ca9-4c04-b8f8-e39bbed23d1b",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }

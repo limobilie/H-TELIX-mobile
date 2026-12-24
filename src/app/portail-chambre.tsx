@@ -413,11 +413,11 @@ function RoomService({ p, token, restaurant, tr, onClose }: { p: Portail; token:
                 <View style={styles.qte}>
                   {panier[m.id] ? (
                     <>
-                      <Pressable onPress={() => changer(m.id, -1)} style={styles.qteBtn} accessibilityLabel="Retirer"><Icon name="remove" size={16} /></Pressable>
+                      <Pressable onPress={() => changer(m.id, -1)} style={styles.qteBtn} accessibilityLabel={T("Retirer")}><Icon name="remove" size={16} /></Pressable>
                       <Text style={styles.qteTexte}>{panier[m.id]}</Text>
                     </>
                   ) : null}
-                  <Pressable onPress={() => changer(m.id, 1)} style={styles.qteBtn} accessibilityLabel="Ajouter"><Icon name="add" size={16} /></Pressable>
+                  <Pressable onPress={() => changer(m.id, 1)} style={styles.qteBtn} accessibilityLabel={T("Ajouter")}><Icon name="add" size={16} /></Pressable>
                 </View>
               </View>
             ))}

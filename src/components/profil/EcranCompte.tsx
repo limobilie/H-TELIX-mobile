@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -184,6 +185,7 @@ function Separateur() {
 }
 
 function Sejour({ s }: { s: SejourTimeline }) {
+  const { T } = useT();
   const statut = STATUTS[s.statut ?? ""] ?? { label: s.statut ?? "", color: colors.white50 };
   return (
     <Pressable
@@ -201,7 +203,7 @@ function Sejour({ s }: { s: SejourTimeline }) {
         </Text>
         <Text style={styles.sejourDates}>
           {dateCourte(s.dateArrivee)} → {dateCourte(s.dateDepart)}
-          {s.nuits ? ` · ${s.nuits} nuit${s.nuits > 1 ? "s" : ""}` : ""}
+          {s.nuits ? ` · ${T(s.nuits > 1 ? "{n} nuits" : "{n} nuit", { n: s.nuits })}` : ""}
         </Text>
         <View style={styles.sejourBas}>
           <Text style={[styles.badge, { color: statut.color, borderColor: statut.color }]}>{statut.label}</Text>

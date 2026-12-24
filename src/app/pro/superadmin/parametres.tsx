@@ -1,13 +1,15 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EcranSuperadmin } from "@/components/superadmin/Commun";
+import { DoubleAuthentification } from "@/components/superadmin/DoubleAuthentification";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Tr } from "@/components/ui/Tr";
 import { alerte } from "@/lib/alerte";
+import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LangProvider";
@@ -100,6 +102,8 @@ export default function SuperadminParametres() {
           <Button label={occupe ? "Modification…" : "Modifier le mot de passe"} icon="lock-reset" loading={occupe} onPress={modifier} />
         </Section>
 
+        <SectionDoubleAuth />
+
         <Section titre="Zone de danger" icone="warning">
           <View style={styles.danger}>
             <View style={{ flex: 1 }}>
@@ -111,6 +115,118 @@ export default function SuperadminParametres() {
         </Section>
       </ScrollView>
     </EcranSuperadmin>
+  );
+}
+
+/**
+ * Double authentification — portage de la section du web : état, activation
+ * (écran de 2FA de l'appli au prochain chargement) et désactivation, qui exige
+ * un code valide de l'application d'authentification.
+ */
+function SectionDoubleAuth() {
+  const { T } = useT();
+  const [etat, setEtat] = useState<"chargement" | "active" | "inactive" | "activation" | "erreur">("chargement");
+  const [obligatoire, setObligatoire] = useState(false);
+  const [factorId, setFactorId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  const [version, setVersion] = useState(0);
+  // Activation réussie (session aal2) : relit l'état.
+  const apresActivation = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    let actif = true;
+    (async () => {
+      const [{ data, error }, regle] = await Promise.all([
+        supabase.auth.mfa.listFactors(),
+        api<{ obligatoire: boolean }>("/api/superadmin/mfa").catch(() => null),
+      ]);
+      if (!actif) return;
+      setObligatoire(regle?.obligatoire === true);
+      if (error) { setEtat("erreur"); setRetour({ ok: false, texte: error.message }); return; }
+      const verifie = data?.totp?.find((f) => f.status === "verified");
+      setFactorId(verifie?.id ?? null);
+      setEtat(verifie ? "active" : "inactive");
+    })();
+    return () => { actif = false; };
+  }, [version]);
+
+  const executer = async () => {
+    if (!factorId) return;
+    setOccupe(true);
+    try {
+      const { error: errCode } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+      if (errCode) { setCode(""); return setRetour({ ok: false, texte: T("Code incorrect ou expiré. Réessayez avec le code affiché maintenant.") }); }
+      const { data } = await supabase.auth.mfa.listFactors();
+      for (const f of data?.all ?? []) {
+        const { error } = await supabase.auth.mfa.unenroll({ factorId: f.id });
+        if (error) return setRetour({ ok: false, texte: error.message });
+      }
+      await supabase.auth.refreshSession();
+      setFactorId(null);
+      setCode("");
+      setEtat("inactive");
+      setRetour({ ok: true, texte: T("Double authentification désactivée.") });
+    } finally {
+      setOccupe(false);
+    }
+  };
+
+  const desactiver = () => {
+    setRetour(null);
+    if (!/^\d{6}$/.test(code)) return setRetour({ ok: false, texte: T("Saisissez le code à 6 chiffres affiché dans votre application.") });
+    alerte("Désactiver la double authentification ?", "Le back-office ne sera plus protégé que par votre mot de passe.", [
+      { text: "Annuler", style: "cancel" },
+      { text: "Désactiver", style: "destructive", onPress: () => { executer(); } },
+    ]);
+  };
+
+  return (
+    <Section titre="Double authentification" icone="shield">
+      {etat === "chargement" ? <ActivityIndicator color={colors.white} /> : null}
+      {etat === "inactive" ? (
+        <>
+          <Text style={styles.sous}><Tr>{"Désactivée : le back-office est protégé uniquement par votre mot de passe."}</Tr></Text>
+          <Button label="Activer" icon="shield" onPress={() => { setRetour(null); setEtat("activation"); }} />
+        </>
+      ) : null}
+      {etat === "activation" ? <DoubleAuthentification onValide={apresActivation} /> : null}
+      {etat === "active" ? (
+        <>
+          <View style={styles.regle}>
+            <Icon name="verified-user" size={18} color="#10B981" />
+            <Text style={[styles.regleTexte, { color: "#10B981", flex: 1 }]}><Tr>{"Activée : un code de votre application est demandé à chaque connexion."}</Tr></Text>
+          </View>
+          {obligatoire ? (
+            <Text style={styles.sous}><Tr>{"Elle est obligatoire pour les superadmins sur cette installation : elle ne peut pas être désactivée."}</Tr></Text>
+          ) : (
+            <View style={[styles.danger, { flexDirection: "column", alignItems: "stretch", gap: 10 }]}>
+              <Text style={styles.sous}><Tr>{"Pour la désactiver, saisissez le code à 6 chiffres affiché maintenant dans votre application d'authentification."}</Tr></Text>
+              <TextInput
+                value={code}
+                onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                placeholder="123456"
+                placeholderTextColor={colors.white50}
+                style={styles.code}
+              />
+              <Button label={occupe ? "Désactivation…" : "Désactiver la double authentification"} icon="remove-moderator" loading={occupe}
+                disabled={code.length !== 6} onPress={desactiver} style={{ backgroundColor: colors.error }} />
+            </View>
+          )}
+        </>
+      ) : null}
+      {retour ? (
+        <View style={[styles.retour, retour.ok ? styles.retourOk : styles.retourErreur]}>
+          <Icon name={retour.ok ? "check-circle" : "error"} size={18} color={retour.ok ? "#10B981" : colors.error} />
+          <Text style={[styles.retourTexte, { color: retour.ok ? "#6EE7B7" : "#FCA5A5" }]}>{retour.texte}</Text>
+        </View>
+      ) : null}
+    </Section>
   );
 }
 
@@ -139,6 +255,7 @@ const styles = StyleSheet.create({
   retourOk: { backgroundColor: "rgba(16,185,129,0.1)", borderColor: "rgba(16,185,129,0.25)" },
   retourErreur: { backgroundColor: "rgba(186,26,26,0.1)", borderColor: "rgba(186,26,26,0.25)" },
   retourTexte: { flex: 1, fontFamily: fonts.interMedium, fontSize: 13 },
+  code: { color: colors.white, fontFamily: fonts.interBold, fontSize: 22, letterSpacing: 6, textAlign: "center", paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.white10, backgroundColor: colors.white08 },
   danger: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: 12, backgroundColor: "rgba(186,26,26,0.06)", borderWidth: 1, borderColor: "rgba(186,26,26,0.25)" },
   dangerTitre: { color: colors.error, fontFamily: fonts.interSemiBold, fontSize: 14 },
 });

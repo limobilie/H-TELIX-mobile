@@ -19,6 +19,7 @@ import { BoostSheet } from "./BoostSheet";
 import { ReportSheet } from "./ReportSheet";
 import { VideoActions } from "./VideoActions";
 import { nomAffiche, VideoOverlayInfo } from "./VideoOverlayInfo";
+import { useT } from "@/providers/LangProvider";
 
 type Props = {
   item: HotelFeedItem;
@@ -34,6 +35,7 @@ type Props = {
 
 /** Carte plein écran du flux — port de web/components/feed/VideoCard.tsx. */
 export const VideoCard = memo(function VideoCard({ item, height, isActive, isNear, isMuted, bottomInset }: Props) {
+  const { T } = useT();
   const [paused, setPaused] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -197,7 +199,7 @@ export const VideoCard = memo(function VideoCard({ item, height, isActive, isNea
 
       {/* Toucher la vidéo : pause / lecture (rien sur une photo, comme le web). */}
       {!estPhoto && !erreur ? (
-        <Pressable style={StyleSheet.absoluteFill} onPress={basculer} accessibilityRole="button" accessibilityLabel={paused ? "Lecture" : "Pause"}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={basculer} accessibilityRole="button" accessibilityLabel={paused ? T("Lecture") : T("Pause")}>
           <View style={styles.centre} pointerEvents="none">
             {flash ? (
               <Animated.View

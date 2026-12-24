@@ -5,7 +5,9 @@ import { useFonts } from "expo-font";
 import { DarkTheme, router, SplashScreen, Stack, ThemeProvider } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { EcranDemarrage } from "@/components/EcranDemarrage";
+import { MiseAJour } from "@/components/MiseAJour";
 import { useSuiviVisites } from "@/hooks/useSuiviVisites";
 import { API_URL } from "@/lib/config";
 import { hrefWeb } from "@/lib/espaces";
@@ -55,9 +57,9 @@ function Navigation({ ready }: { ready: boolean }) {
   const pret = ready && !initialising;
   useSuiviVisites();
 
-  useEffect(() => {
-    if (pret) SplashScreen.hideAsync();
-  }, [pret]);
+  // L’écran natif est masqué par EcranDemarrage dès qu’il s’affiche (même logo, même fond).
+  const [demarrage, setDemarrage] = useState(true);
+  const finDemarrage = useCallback(() => setDemarrage(false), []);
 
   // Clic sur une notification push : écran de l'appli correspondant au lien,
   // sinon page du site : dans l'appli avec la session du compte (espaces
@@ -75,9 +77,11 @@ function Navigation({ ready }: { ready: boolean }) {
     });
   }, [pret, connecte]);
 
-  if (!pret) return null;
+  const ecranDemarrage = demarrage ? <EcranDemarrage pret={pret} onFini={finDemarrage} /> : null;
+  if (!pret) return ecranDemarrage;
 
   return (
+    <Fragment>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="connexion" options={{ presentation: "modal" }} />
@@ -86,5 +90,8 @@ function Navigation({ ready }: { ready: boolean }) {
       {/* Geste retour iOS réservé à l'historique de la page (allowsBackForwardNavigationGestures). */}
       <Stack.Screen name="web" options={{ gestureEnabled: false }} />
     </Stack>
+    <MiseAJour />
+    {ecranDemarrage}
+    </Fragment>
   );
 }

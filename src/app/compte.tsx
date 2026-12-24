@@ -302,7 +302,7 @@ export default function CompteScreen() {
 
 /** Section « Informations du compte » de la fenêtre web, enregistrée par PATCH /api/client/profile. */
 function FormulaireCompte({ profil }: { profil: ClientProfile }) {
-  const { Tauto } = useT();
+  const { T, Tauto } = useT();
   const queryClient = useQueryClient();
   const [username, setUsername] = useState(profil.username.replace(/^@/, ""));
   const [prenom, setPrenom] = useState(profil.prenom);
@@ -396,7 +396,7 @@ function FormulaireCompte({ profil }: { profil: ClientProfile }) {
           <TextInput
             value={username}
             onChangeText={modifie((v) => setUsername(v.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 30)))}
-            placeholder="ex: angeelie"
+            placeholder={T("ex: angeelie")}
             placeholderTextColor="rgba(255,255,255,0.4)"
             autoCapitalize="none"
             autoCorrect={false}

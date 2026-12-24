@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -21,6 +22,7 @@ const message = (e: unknown) => (e instanceof ApiError ? e.message : ERREUR);
  * (routes /api/auth/mot-de-passe-oublie/*).
  */
 export default function MotDePasseOublieScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   // etape=code : le code vient d'être envoyé depuis les Paramètres (même parcours que le web).
   const params = useLocalSearchParams<{ email?: string; etape?: string }>();
@@ -104,7 +106,7 @@ export default function MotDePasseOublieScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel="Fermer" hitSlop={10}>
+        <Pressable onPress={() => router.back()} style={styles.close} accessibilityLabel={T("Fermer")} hitSlop={10}>
           <Icon name="close" size={24} />
         </Pressable>
 

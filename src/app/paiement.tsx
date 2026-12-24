@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/ui/Button";
@@ -11,16 +12,17 @@ import { colors, fonts } from "@/theme";
  * fait foi par email et dans le carnet de voyage.
  */
 export default function PaiementRetourScreen() {
+  const { T } = useT();
   const { statut } = useLocalSearchParams<{ statut?: string }>();
   const paye = statut === "paye";
   return (
     <View style={styles.root}>
       <Icon name={paye ? "check-circle" : "error-outline"} size={72} color={paye ? colors.success : colors.otelixRed} />
-      <Text style={styles.titre}>{paye ? "Paiement reçu" : "Paiement non abouti"}</Text>
+      <Text style={styles.titre}>{paye ? T("Paiement reçu") : T("Paiement non abouti")}</Text>
       <Text style={styles.texte}>
         {paye
-          ? "Votre réservation est confirmée. Un email récapitulatif vous a été envoyé."
-          : "Le paiement n'a pas été validé. Votre réservation reste enregistrée : réessayez depuis l'email de confirmation."}
+          ? T("Votre réservation est confirmée. Un email récapitulatif vous a été envoyé.")
+          : T("Le paiement n'a pas été validé. Votre réservation reste enregistrée : réessayez depuis l'email de confirmation.")}
       </Text>
       <Button label="Mon carnet de voyage" onPress={() => router.replace("/carnet")} style={{ alignSelf: "stretch" }} />
     </View>

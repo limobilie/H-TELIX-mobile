@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -20,6 +21,7 @@ const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
  * étoiles minimum.
  */
 export default function HotelsScreen() {
+  const { T } = useT();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string }>();
   const { data: hotels = [], isLoading, isError, refetch, isRefetching } = useHotelCatalog();
@@ -86,13 +88,13 @@ export default function HotelsScreen() {
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="Hôtel, ville, quartier…"
+                placeholder={T("Hôtel, ville, quartier…")}
                 placeholderTextColor={colors.white50}
                 style={styles.input}
                 returnKeyType="search"
               />
               {search ? (
-                <Pressable onPress={() => setSearch("")} hitSlop={8} accessibilityLabel="Effacer">
+                <Pressable onPress={() => setSearch("")} hitSlop={8} accessibilityLabel={T("Effacer")}>
                   <Icon name="close" size={18} color={colors.white50} />
                 </Pressable>
               ) : null}

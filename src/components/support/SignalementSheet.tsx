@@ -1,3 +1,4 @@
+import { useT } from "@/providers/LangProvider";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -71,6 +72,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * les notifications (ou par e-mail pour un visiteur non connecté).
  */
 export function SignalementSheet({ visible, onClose, profileId }: { visible: boolean; onClose: () => void; profileId?: string | null }) {
+  const { T } = useT();
   const { session } = useAuth();
   const connecte = Boolean(session);
   const [categorie, setCategorie] = useState<Categorie | null>(null);
@@ -128,8 +130,8 @@ export function SignalementSheet({ visible, onClose, profileId }: { visible: boo
           <Icon name="check-circle" size={44} color={colors.success} />
           <Text style={styles.merciTexte}>
             {connecte
-              ? "L'équipe OTELIX vous répondra dans vos notifications dans les meilleurs délais."
-              : "L'équipe OTELIX vous répondra par e-mail dans les meilleurs délais."}
+              ? T("L'équipe OTELIX vous répondra dans vos notifications dans les meilleurs délais.")
+              : T("L'équipe OTELIX vous répondra par e-mail dans les meilleurs délais.")}
           </Text>
           <Button label="Fermer" onPress={fermer} />
         </View>

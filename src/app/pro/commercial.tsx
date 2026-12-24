@@ -82,7 +82,7 @@ export default function CommercialScreen() {
       <ScreenHeader
         title={`${p.prenom} ${p.nom}`.trim()}
         right={
-          <Pressable onPress={() => router.push("/pro/commercial-parametres" as never)} hitSlop={10} accessibilityLabel="Paramètres" style={styles.rond}>
+          <Pressable onPress={() => router.push("/pro/commercial-parametres" as never)} hitSlop={10} accessibilityLabel={T("Paramètres")} style={styles.rond}>
             <Icon name="settings" size={20} />
           </Pressable>
         }
@@ -95,7 +95,7 @@ export default function CommercialScreen() {
         <View style={styles.hero}>
           <View style={stylesPro.ligne}>
             <Text style={styles.heroLibelle}><Tr>{"Gains totaux"}</Tr></Text>
-            <Pressable onPress={() => setMasquer((m) => !m)} hitSlop={10} accessibilityLabel={masquer ? "Afficher les montants" : "Masquer les montants"}>
+            <Pressable onPress={() => setMasquer((m) => !m)} hitSlop={10} accessibilityLabel={masquer ? T("Afficher les montants") : T("Masquer les montants")}>
               <Icon name={masquer ? "visibility" : "visibility-off"} size={20} />
             </Pressable>
           </View>
